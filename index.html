@@ -186,36 +186,66 @@
     };
     let bomDraft = { id: '', name: '', fgItemId: '', baseQty: 100, rows: [] };
 
+    // Initialization
     function init() {
+      // Load saved state if any
       const saved = localStorage.getItem(KEY);
       if (saved) {
-        try { Object.assign(state, JSON.parse(saved)); } catch(e) {}
-      } else { hydrateItems(); }
+        try {
+          Object.assign(state, JSON.parse(saved));
+        } catch(e) {}
+      } else {
+        // Hydrate default items stock in ledger
+        hydrateItems();
+      }
       setupEventListeners();
       render();
     }
 
     function hydrateItems() {
+      // Ensure all items have a base IN in ledger if not present
       state.items.forEach(it => {
         const has = state.ledger.find(x => x.itemId === it.id && x.type === 'IN');
-        if (!has) state.ledger.push({ id: uid(), itemId: it.id, type: 'IN', qty: 100, price: 10, batchNo: 'INIT', date: '2026-12-01', note: 'Hydrate' });
+        if (!has) {
+          state.ledger.push({ id: uid(), itemId: it.id, type: 'IN', qty: 100, price: 10, batchNo: 'INIT', date: '2026-12-01', note: 'Hydrate' });
+        }
       });
     }
 
-    function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    }
+
     function pushUndo(actionName) {
       if(state.undoStack.length >= 20) state.undoStack.shift();
       state.undoStack.push({ time: Date.now(), title: actionName, snapshot: JSON.parse(JSON.stringify(state)) });
     }
+
     function undoLast() {
       if(!state.undoStack.length) return toast('No history to undo!');
       const last = state.undoStack.pop();
-      Object.assign(state, last.snapshot); save(); toast(`Undo: ${last.title}`); render();
+      Object.assign(state, last.snapshot);
+      save();
+      toast(`Undo: ${last.title}`);
+      render();
     }
-    function uid() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 5); }
-    function today() { return new Date().toISOString().split('T')[0]; }
-    function fmt(num) { return Number(num).toLocaleString('en-IN', { maximumFractionDigits: 4 }); }
-    function money(num) { return state.currency + fmt(num); }
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+    }
+
+    function today() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function fmt(num) {
+      return Number(num).toLocaleString('en-IN', { maximumFractionDigits: 4 });
+    }
+
+    function money(num) {
+      return state.currency + fmt(num);
+    }
+
     function toast(txt) {
       const t = document.getElementById('toast');
       t.innerText = txt;
@@ -249,11 +279,19 @@
       return { qty: Math.max(0, qty), value: val, batches: batchList };
     }
 
-    function partyName(id) { const p = state.parties.find(x => x.id === id); return p ? p.name : ''; }
+    function partyName(id) {
+      const p = state.parties.find(x => x.id === id);
+      return p ? p.name : '';
+    }
+
     function getPageText(viewKey, defTitle, defSub) {
       const custom = (state.pageText && state.pageText[viewKey]) || {};
-      return { title: custom.title || defTitle, subtitle: custom.subtitle !== undefined ? custom.subtitle : (defSub || '') };
+      return {
+        title: custom.title || defTitle,
+        subtitle: custom.subtitle !== undefined ? custom.subtitle : (defSub || '')
+      };
     }
+
     function getZoom(viewKey) { return Number(state.zoomByTab?.[viewKey] ?? 1) || 1; }
     function getDensityScale(viewKey) { return Number(state.densityScaleByTab?.[viewKey] ?? 1) || 1; }
     function setZoom(viewKey, valNum) {
@@ -266,6 +304,7 @@
       state.densityScaleByTab[viewKey] = Math.max(0.7, Math.min(1.25, Number(valNum.toFixed(2))));
       save(); render();
     }
+
     function applyDensityStyleToContainer(viewKey) {
       const sc = getDensityScale(viewKey);
       const el = document.getElementById('stageScale');
@@ -277,6 +316,7 @@
       el.style.setProperty('--cell-px', padX + 'px');
       el.style.setProperty('--table-fs', fs + 'px');
     }
+
     function pageControlsHTML(viewKey) {
       const z = Math.round(getZoom(viewKey)*100);
       const d = Math.round(getDensityScale(viewKey)*100);
@@ -294,12 +334,14 @@
         <button type="button" class="btn sm" data-act="open-page-text" data-vk="${viewKey}">✏️ Edit Page Text</button>
       </div>`;
     }
+
     function itemSearchBarHTML(context) {
       return `<div class="search-box">
         <input id="itemSearch_${context}" data-item-search="${context}" placeholder="🔍 Search & select item (Name / Code / Category)..." autocomplete="off">
         <div class="search-results" id="searchRes_${context}" style="display:none"></div>
       </div>`;
     }
+
     function applyBomToDraft(bomId, producedQty) {
       const bom = state.boms.find(b => b.id === bomId);
       if(!bom) return;
@@ -310,9 +352,17 @@
       prodDraft.bomRows = (bom.rows || []).map(r => {
         const it = state.items.find(x => x.id === r.itemId);
         const qtyPerBase = Number(r.qtyPerBase);
-        return { itemId: r.itemId, itemName: it ? it.name : r.itemName, baseQty, qtyPerBase, batchNo: batchMap.get(r.itemId) || '', qty: Number((qtyPerBase * factor).toFixed(2)) };
+        return {
+          itemId: r.itemId,
+          itemName: it ? it.name : r.itemName,
+          baseQty,
+          qtyPerBase,
+          batchNo: batchMap.get(r.itemId) || '',
+          qty: Number((qtyPerBase * factor).toFixed(2))
+        };
       });
     }
+
     function renderBomRowsLiveDOM() {
       const tbody = document.getElementById('prodBomTbody');
       if(!tbody) return;
@@ -328,34 +378,44 @@
         </tr>`;
       }).join('');
     }
+
+    // Modal
     function openModal(content) {
       const m = document.getElementById('modal');
       m.innerHTML = `<div class="modal">${content}</div>`;
       m.style.display = 'flex';
     }
-    function closeModal() { document.getElementById('modal').style.display = 'none'; document.getElementById('modal').innerHTML = ''; }
-    function nav(view) { state.view = view; render(); }
+
+    function closeModal() {
+      document.getElementById('modal').style.display = 'none';
+      document.getElementById('modal').innerHTML = '';
+    }
+
+    // Router
+    function nav(view) {
+      state.view = view;
+      render();
+    }
+
     function render() {
       const root = document.getElementById('root');
       root.innerHTML = '';
+
+      // Header
       const header = document.createElement('header');
       header.style.cssText = 'display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--line); padding-bottom: 12px; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;';
+
       const left = document.createElement('div');
       const company = document.createElement('h1');
       company.innerText = state.company;
       company.style.cssText = 'font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px;';
       left.appendChild(company);
+
       const sub = document.createElement('p');
       sub.innerText = 'Inventory & Stock Management';
       sub.className = 'muted';
       left.appendChild(sub);
       header.appendChild(left);
+
       const navContainer = document.createElement('nav');
-      navContainer.style.cssText = 'display: flex; gap: 8px; flex-wrap: wrap;';
-      const navTabs = Object.keys(DEFAULT_TAB_CONFIG).filter(k => state.tabConfig[k]?.visible !== false);
-      navTabs.forEach(k => {
-        const btn = document.createElement('button');
-        btn.innerHTML = `${DEFAULT_TAB_CONFIG[k].icon} ${DEFAULT_TAB_CONFIG[k].label}`;
-        btn.className = 'btn ' + (state.view === k ? 'primary' : '');
-        btn.onclick = () => nav(k);
-        navContainer.appendChild(btn)
+     
