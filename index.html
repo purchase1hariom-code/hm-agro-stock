@@ -750,7 +750,7 @@ function grnHTML(){
     <tr class="clickable" data-act="view-grn" data-id="${g.id}">
       <td><span class="code">${esc(g.no)}</span></td><td>${esc(g.date)}</td><td>${esc(partyName(g.partyId) || g.supplier || '—')}</td>
       <td class="ta-r">${g.items.length}</td><td class="ta-r"><b>${money(g.total)}</b></td>
-      <td onclick="event.stopPropagation()"><div class="btn-row"><button class="btn sm" data-act="edit-grn" data-id="${g.id}">Edit</button><button class="btn sm danger" data-act="del-grn" data-id="${g.id}">Delete</button></div></td>
+      <td onclick="event.stopPropagation()"><div class="btn-row"><button type="button" class="btn sm" data-act="edit-grn" data-id="${g.id}">Edit</button><button type="button" class="btn sm danger" data-act="del-grn" data-id="${g.id}">Delete</button></div></td>
     </tr>`).join('') || `<tr><td colspan="6" class="muted" style="text-align:center">No GRNs yet</td></tr>`;
 
   const pt = getPageText('grn', `${cfg.icon} ${cfg.label}`, 'Party & Item Add-to-List Popup · Edit / Delete');
