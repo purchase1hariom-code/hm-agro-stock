@@ -1,421 +1,1619 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HM Agro Stock Manager</title>
-  <style>
-    :root {
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --ink: #0f172a;
-      --muted: #64748b;
-      --accent: #2563eb;
-      --accent-soft: #eff6ff;
-      --line: #e2e8f0;
-      --danger: #dc2626;
-      --danger-soft: #fef2f2;
-      --success: #16a34a;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: var(--bg); color: var(--ink); padding: 16px; font-size: 14px; line-height: 1.5; }
-    .container { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-    .page-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-    .page-head h2 { font-size: 24px; font-weight: 700; color: var(--ink); }
-    .muted { color: var(--muted); font-size: 13px; }
-    .code { font-family: monospace; font-weight: 600; color: #334155; }
-    .subtabs { display: flex; gap: 10px; border-bottom: 2px solid var(--line); margin-bottom: 4px; }
-    .subtab { padding: 8px 16px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; font-weight: 500; color: var(--muted); }
-    .subtab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-    .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-    .field { display: flex; flex-direction: column; gap: 6px; }
-    .field label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
-    .field input, .field select, .field textarea { padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; background: #fff; }
-    .field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
-    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .btn { padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 6px; transition: opacity 0.2s; }
-    .btn:hover { opacity: 0.85; }
-    .btn.primary { background: var(--accent); color: #fff; }
-    .btn.danger { background: var(--danger); color: #fff; }
-    .btn.sm { padding: 4px 10px; font-size: 12px; }
-    .table-wrap { overflow-x: auto; margin-top: 8px; }
-    table { width: 100%; border-collapse: collapse; text-align: left; }
-    th { padding: 10px; font-size: 11px; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
-    td { padding: 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-    .ta-r { text-align: right; }
-    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 6px; font-weight: 500; font-size: 14px; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: none; }
-    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); display: none; justify-content: center; align-items: center; z-index: 900; padding: 16px; }
-    .modal { background: var(--card); padding: 24px; border-radius: 12px; max-width: 500px; width: 100%; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
-    @media print { .no-print { display: none !important; } .container { width: 100% !important; margin: 0 !important; padding: 0 !important; } body { background: #fff !important; } }
-  </style>
-  <style>
-    .toolbar-mini { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .zoom-pill { display: inline-flex; align-items: center; gap: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; font-size: 11.5px; font-weight: 700; }
-    .zoom-pill button { background: none; border: none; color: var(--ink); font-weight: 800; cursor: pointer; padding: 0 4px; font-size: 13px; }
-    .search-box { position: relative; flex: 1; min-width: 220px; }
-    .search-results { position: absolute; top: 100%; left: 0; right: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 30px rgba(15,23,42,.16); max-height: 280px; overflow: auto; z-index: 60; margin-top: 4px; }
-    .search-item { padding: 9px 12px; border-bottom: 1px solid var(--line); cursor: pointer; display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
-    .search-item:last-child { border-bottom: none; }
-    .search-item:hover { background: var(--accent-soft); }
-    .text-edit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
-    .stage-wrap { width: 100%; overflow-x: auto; }
-    .stage-inner { transform-origin: top left; }
-    td { padding: var(--cell-py, 9px) var(--cell-px, 9px); border-bottom: 1px solid #f1f5f9; vertical-align: middle; font-size: var(--table-fs, inherit); }
-    th { text-align: left; padding: var(--cell-py, 9px) var(--cell-px, 9px); font-size: calc(var(--table-fs, 13px) * 0.82); text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HM Agro Stock Manager — Product BOM & Theme Control</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f1f5f9;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;
+  --accent:#0f766e;--accent-dark:#115e59;--accent-soft:#ccfbf1;
+  --danger:#dc2626;--ok:#16a34a;--warn:#d97706;--radius:14px;--font-size:14px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:var(--font-size);line-height:1.45;min-height:100vh}
+.muted{color:var(--muted)}.ta-r{text-align:right}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 20% 10%,var(--accent-soft) 0%,var(--bg) 55%)}
+.login-card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:calc(var(--radius) + 6px);padding:28px;box-shadow:0 18px 45px rgba(15,23,42,.1);text-align:center}
+.logo-img{width:64px;height:64px;object-fit:contain;border-radius:14px;margin:0 auto 8px;display:block;border:1px solid var(--line)}
+.err{color:var(--danger);font-size:12.5px;font-weight:700;min-height:18px;margin-bottom:8px}
+.pw-box{position:relative;display:flex;align-items:center}
+.pw-box input{padding-right:44px}
+.pw-toggle{position:absolute;right:8px;background:transparent;border:none;cursor:pointer;font-size:15px;padding:4px 6px;color:var(--muted)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px}
+.brand img{width:28px;height:28px;object-fit:contain;border-radius:7px}
+.role-badge{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase}
+.role-badge.admin{background:#dcfce7;color:#15803d}.role-badge.viewer{background:#e0e7ff;color:#4338ca}
+.sync-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:#f1f5f9;border:1px solid var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}.dot.busy{background:var(--warn)}.dot.err{background:var(--danger)}
+.tabs{display:flex;gap:6px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:0;z-index:20}
+.tab{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.container{max-width:1240px;margin:0 auto;padding:16px 16px 80px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.card h3{font-size:14px;margin-bottom:12px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.field label{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;background:var(--card);color:var(--ink);font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:760px){.grid2,.grid3,.grid4,.stats{grid-template-columns:1fr}}
+.btn{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:13px;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.danger{color:var(--danger);border-color:#fecaca}.btn.sm{padding:5px 9px;font-size:12px}.btn.block{width:100%}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;cursor:pointer}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:680px}
+th{text-align:left;padding:var(--cell-py,9px) var(--cell-px,9px);font-size:calc(var(--table-fs,13px) * 0.82);text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
+td{padding:var(--cell-py,9px) var(--cell-px,9px);border-bottom:1px solid #f1f5f9;vertical-align:middle;font-size:var(--table-fs,inherit)}
+body.compact td,body.compact th{padding:6px 7px;font-size:12px}
+body.dark{--bg:#0f172a;--card:#1e293b;--ink:#f8fafc;--muted:#94a3b8;--line:#334155;--accent-soft:rgba(20,184,166,.25)}
+body.dark .sync-pill{background:#0f172a}
+body.dark tr.clickable:hover td{background:#0f172a}
+tr.clickable{cursor:pointer}tr.clickable:hover td{background:#f8fafc}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:700;background:#f1f5f9;color:#0f172a;padding:2px 7px;border-radius:6px}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800}
+.tag.in{background:#dcfce7;color:#15803d}.tag.out{background:#fee2e2;color:#b91c1c}
+.subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.subtab{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:12.5px;font-weight:700;cursor:pointer}
+.subtab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+.modal-backdrop.open{display:flex}
+.modal{background:var(--card);color:var(--ink);border-radius:16px;max-width:740px;width:100%;max-height:90vh;overflow:auto;padding:20px;border:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#0f172a;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;transition:.25s;z-index:999;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.banner{background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.note-box{background:rgba(100,116,139,.08);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--muted);margin-top:8px}
+@media print{
+  .topbar,.tabs,.btn-row,.no-print{display:none!important}
+  body{background:#fff;color:#000}
+  .print-pages.pages-1{font-size:11px}.print-pages.pages-2{column-count:2;column-gap:16px}
+}
+
+.toolbar-mini{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.zoom-pill{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:700}
+.zoom-pill button{background:none;border:none;color:var(--ink);font-weight:800;cursor:pointer;padding:0 4px;font-size:13px}
+.search-box{position:relative;flex:1;min-width:220px}
+.search-results{position:absolute;top:100%;left:0;right:0;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(15,23,42,.16);max-height:280px;overflow:auto;z-index:60;margin-top:4px}
+.search-item{padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-size:12.5px}
+.search-item:last-child{border-bottom:none}
+.search-item:hover{background:var(--accent-soft)}
+.text-edit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.stage-wrap{width:100%;overflow-x:auto}
+.stage-inner{transform-origin:top left}
+</style>
 </head>
 <body>
-  <div id="root" class="container"></div>
-  <div id="modal" class="modal-overlay"></div>
-  <div id="toast" class="toast"></div>
+<div id="root"></div>
+<div class="modal-backdrop" id="modal"><div class="modal" id="modalBody"></div></div>
+<div id="toast"></div>
 
-  <script>
-    const KEY = 'hm_agro_stock_v6_dispatch_bom';
-    const LEGACY_KEYS = ['hm_agro_stock_v5_product_bom', 'hm_agro_stock_v4_bom'];
+<script>
+(function(){
+'use strict';
+const KEY = 'hm_agro_stock_v6_dispatch_bom';
+const LEGACY_KEYS = ['hm_agro_stock_v5_product_bom','hm_agro_stock_v4_bom','hm_agro_stock_v3','hm_agro_stock_v2','hm_agro_stock_v1','hm_agro_stock'];
+const DEFAULT_SUBCATS = [
+  { id:'RM', label:'Raw Material (RM)' },
+  { id:'FG', label:'FG Stock (FG)' },
+  { id:'PM', label:'Packing Material (PM)' }
+];
+const UNITS = ['Kg','Gram','Nos','Pcs','Ltr','Ml','Mtr','Feet','Box','Roll','Sheet','Bag','Drum','Bundle','Ton','Packet'];
+const DEFAULT_FIREBASE_URL = 'https://hm-agro-orders-default-rtdb.firebaseio.com/hm_agro_stock_v3.json';
 
-    const DEFAULT_TAB_CONFIG = {
-      home: { label: 'Inventory', icon: '📦', visible: true },
-      production: { label: 'Production', icon: '⚙️', visible: true },
-      grn: { label: 'Raw Material IN', icon: '📥', visible: true },
-      dispatch: { label: 'Dispatch', icon: '🚚', visible: true, showPartySelect: true, showBatchColumn: true, autoDeduct: true },
-      lists: { label: 'Lists', icon: '📋', visible: true },
-      stock: { label: 'Stock', icon: '📊', visible: true, showValue: true, subtabs: ['All Items', 'Raw Materials', 'Finished Goods', 'Packaging'] },
-      reports: { label: 'Reports', icon: '📑', visible: true, defaultType: 'stock', defaultPages: 'auto', showCompanyHeader: true },
-      settings: { label: 'Settings', icon: '⚙️', visible: true, showCloud: true, showDesign: true, showImport: true, showExport: true, showReset: true }
-    };
+const DEFAULT_TAB_CONFIG = {
+  home: { label:'Home', icon:'🏠', visible:true, showStats:true, showQuickActions:true, showLowStock:true },
+  production: { label:'Production', icon:'🏭', visible:true, defaultBomBaseQty:100, autoApplyBom:true, allowExtraConsume:true, autoCost:true, showBatchField:true },
+  grn: { label:'GRN', icon:'📥', visible:true, showPartySelect:true, showBatchColumn:true, showCodeColumn:true, autoIncrement:true },
+  lists: { label:'Lists', icon:'📋', visible:true, defaultSub:'parties', showParties:true, showFg:true, showItems:true, showBoms:true },
+  stock: { label:'Stock', icon:'📦', visible:true, defaultSub:'ALL', showValue:true, showSpec:true, lowStockThreshold:10 },
+  dispatch: { label:'Dispatch', icon:'🚚', visible:true, showPartySelect:true, showBatchColumn:true, autoDeduct:true },
+  reports: { label:'Reports', icon:'📊', visible:true, defaultType:'stock', defaultPages:'auto', showCompanyHeader:true },
+  settings: { label:'Settings', icon:'⚙️', visible:true }
+};
 
-    let state = {
-      version: 5,
-      company: 'HM Agro Industry',
-      currency: '₹',
-      loggedIn: true,
-      role: 'admin',
-      view: 'home',
-      stockSub: 'All Items',
-      productSub: 'New',
-      listsTab: 'items',
-      firebaseUrl: '',
-      firebaseRoom: '',
-      cloudEnabled: false,
-      design: { theme: 'light', fontSize: 13, accentColor: '#2563eb' },
-      items: [
-        { id: '1', name: 'Raw Material A', code: 'RMA-01', cat: 'Raw Material', subcat: 'Chemicals', unit: 'Kg', minQty: 100 },
-        { id: '2', name: 'Raw Material B', code: 'RMB-02', cat: 'Raw Material', subcat: 'Chemicals', unit: 'Kg', minQty: 100 },
-        { id: '3', name: 'Additive C', code: 'ADC-03', cat: 'Raw Material', subcat: 'Additives', unit: 'Kg', minQty: 50 },
-        { id: '4', name: 'Finished Product X', code: 'FPX-01', cat: 'Finished Good', subcat: 'Fertilizers', unit: 'Bag', minQty: 0 },
-        { id: '5', name: 'Packaging Bag 40KG', code: 'PKG-01', cat: 'Packaging', subcat: 'Bags', unit: 'Pcs', minQty: 500 }
-      ],
-      parties: [
-        { id: 'p1', name: 'Global Agri Suppliers', phone: '9876543210', city: 'Karnal', taxId: '06AABCU9603R1ZM' },
-        { id: 'p2', name: 'Kisan Traders Store', phone: '9812345678', city: 'Panipat', taxId: '06AABCU9604R1ZN' },
-        { id: 'p3', name: 'Haryana Fertilizers', phone: '9988776655', city: 'Ambala', taxId: '06AABCU9605R1ZP' }
-      ],
-      boms: [
-        {
-          id: 'bom1',
-          name: 'Finished Product X Formulation (Per 100 Kg)',
-          fgItemId: '4',
-          baseQty: 100,
-          rows: [
-            { itemId: '1', itemName: 'Raw Material A', qtyPerBase: 45 },
-            { itemId: '2', itemName: 'Raw Material B', qtyPerBase: 45 },
-            { itemId: '3', itemName: 'Additive C', qtyPerBase: 10 },
-            { itemId: '5', itemName: 'Packaging Bag 40KG', qtyPerBase: 2.5 }
-          ],
-          active: true
-        }
-      ],
-      tabConfig: JSON.parse(JSON.stringify(DEFAULT_TAB_CONFIG)),
-      ledger: [
-        { id: 'l1', itemId: '1', type: 'IN', qty: 2000, price: 50, batchNo: 'B-01', date: '2026-12-01', note: 'Opening stock' },
-        { id: 'l2', itemId: '2', type: 'IN', qty: 2000, price: 40, batchNo: 'B-01', date: '2026-12-01', note: 'Opening stock' },
-        { id: 'l3', itemId: '3', type: 'IN', qty: 500, price: 120, batchNo: 'B-01', date: '2026-12-01', note: 'Opening stock' },
-        { id: 'l4', itemId: '5', type: 'IN', qty: 2000, price: 25, batchNo: 'B-01', date: '2026-12-01', note: 'Opening stock' },
-        { id: 'l5', itemId: '4', type: 'IN', qty: 800, price: 1200, batchNo: 'B-101', date: '2026-12-02', note: 'Production opening' }
-      ],
-      grns: [
-        {
-          id: 'g1',
-          no: 'GRN-2026-001',
-          date: '2026-12-10',
-          partyId: 'p1',
-          supplier: 'Global Agri Suppliers',
-          items: [
-            { itemId: '1', name: 'Raw Material A', qty: 500, rate: 50, batchNo: 'B-10' },
-            { itemId: '2', name: 'Raw Material B', qty: 500, rate: 40, batchNo: 'B-10' }
-          ],
-          total: 45000
-        }
-      ],
-      productions: [
-        {
-          id: 'prod-1',
-          no: 'PRD-001',
-          date: '2026-12-05',
-          fgItemId: '4',
-          fgName: 'Finished Product X',
-          fgQty: 500,
-          fgUnit: 'Bag',
-          bomId: 'bom1',
-          consumes: []
-        }
-      ],
-      dispatches: [],
-      partyNames: ['Global Agri Suppliers', 'Kisan Traders Store', 'Haryana Fertilizers'],
-      itemNames: ['Raw Material A', 'Raw Material B', 'Additive C', 'Finished Product X', 'Packaging Bag 40KG'],
-      itemCodes: ['RMA-01', 'RMB-02', 'ADC-03', 'FPX-01', 'PKG-01'],
-      subcats: [
-        { id: 'Chemicals', label: 'Chemicals' },
-        { id: 'Additives', label: 'Additives' },
-        { id: 'Fertilizers', label: 'Fertilizers' },
-        { id: 'Bags', label: 'Packaging Bags' }
-      ],
-      log: [],
-      undoStack: [],
-      pageText: {},
-      zoomByTab: {},
-      densityScaleByTab: {}
-    };
+const DEFAULT_DESIGN = {
+  accent:'#0f766e',
+  bg:'#f1f5f9',
+  card:'#ffffff',
+  radius:14,
+  fontSize:14,
+  density:'normal', // normal | compact
+  darkMode:false,
+  fontFamily:'system' // system | inter | mono
+};
 
-    let prodDraft = { useBom: true, selectedBomId: 'bom1', fgItemId: '4', fgUnit: 'Bag', bomRows: [] };
-    let dispDraft = {
-      no: '', date: '', partyId: '', customer: '', vehicleNo: '', note: '',
-      rows: [{ itemId: '', itemName: '', batchNo: '', qty: 0, rate: 0 }]
-    };
-    let bomDraft = { id: '', name: '', fgItemId: '', baseQty: 100, rows: [] };
+let state = {
+  loggedIn:false, role:null, view:'home', stockSub:'ALL', listsTab:'parties', prodSub:'entry', editTabKey:'home',
+  company:'HM Agro', logo:'', updatedAt:0,
+  settings:{
+    adminPass:'4129', viewerPass:'9493',
+    grnPrefix:'HM67-', grnNext:1, grnPad:3,
+    prodPrefix:'HM/', prodNext:1, prodPad:2
+  },
+  tabConfig: JSON.parse(JSON.stringify(DEFAULT_TAB_CONFIG)),
+  design: Object.assign({}, DEFAULT_DESIGN),
+  sync:{
+    provider:'firebase',
+    firebaseUrl: DEFAULT_FIREBASE_URL,
+    netlifyEndpoint: '/.netlify/functions/stock-sync',
+    netlifyToken: '',
+    roomId: 'hm-agro-main',
+    autoSync: true,
+    pollSec: 6
+  },
+  units: UNITS.slice(),
+  subcats: JSON.parse(JSON.stringify(DEFAULT_SUBCATS)),
+  parties: [],
+  items: [],   // { id, name, code, subcat, unit, packSize, description, spec, minStock }
+  boms: [],    // { id, fgItemId, fgName, name, baseQty:100, rows:[{ itemId, itemName, qtyPerBase }] }
+  ledger: [],
+  grns: [],
+  productions: [],
+  dispatches: [],
+  pageText: {}, // { [viewKey]: { title, subtitle, extra } }
+  zoomByTab: {}, // { [viewKey]: 1.0 }
+  densityScaleByTab: {} // { [viewKey]: 1.0 }
+};
 
-    // Initialization
-    function init() {
-      // Load saved state if any
-      const saved = localStorage.getItem(KEY);
-      if (saved) {
-        try {
-          Object.assign(state, JSON.parse(saved));
-        } catch(e) {}
-      } else {
-        // Hydrate default items stock in ledger
-        hydrateItems();
+const undoStack = [];
+const MAX_UNDO = 30;
+let syncStatus = { mode:'idle', text:'Local Ready' };
+let isPushing = false;
+let pollTimer = null;
+
+const $ = id => document.getElementById(id);
+const val = id => ($(id)?.value ?? '').trim();
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+const uid = () => Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (Number.isFinite(n) ? Number(n) : 0).toLocaleString('en-IN',{maximumFractionDigits:3});
+const money = n => '₹' + (Number(n)||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const today = () => new Date().toISOString().slice(0,10);
+
+let grnDraft = {
+  no:'', date:'', partyId:'', supplier:'',
+  rows:[{ subcat:'RM', name:'', code:'', unit:'Kg', qty:0, rate:0, batchNo:'', packSize:'', description:'', spec:'' }]
+};
+
+let prodDraft = {
+  no:'', date:'', fgItemId:'', fgName:'', fgCode:'', fgUnit:'Kg', fgQty:100, fgRate:0,
+  autoCost:true, manualBatch:false,
+  useBom:true, selectedBomId:'',
+  bomRows:[], // [{ itemId, itemName, batchNo, qtyPerBase, baseQty, qty }]
+  extraConsumes:[{ itemId:'', batchNo:'', qty:0 }]
+};
+
+let dispDraft = {
+  no:'', date:'', partyId:'', customer:'', vehicleNo:'', note:'',
+  rows:[{ itemId:'', itemName:'', batchNo:'', qty:0, rate:0 }]
+};
+
+let bomDraft = {
+  editId:'', fgItemId:'', fgName:'', name:'', baseQty:100,
+  rows:[{ itemId:'', itemName:'', qtyPerBase:0 }]
+};
+
+function applyDesign(){
+  const d = Object.assign({}, DEFAULT_DESIGN, state.design || {});
+  const root = document.documentElement;
+  root.style.setProperty('--accent', d.accent || '#0f766e');
+  root.style.setProperty('--radius', (Number(d.radius)||14) + 'px');
+  root.style.setProperty('--font-size', (Number(d.fontSize)||14) + 'px');
+  if(!d.darkMode){
+    root.style.setProperty('--bg', d.bg || '#f1f5f9');
+    root.style.setProperty('--card', d.card || '#ffffff');
+  } else {
+    root.style.removeProperty('--bg');
+    root.style.removeProperty('--card');
+  }
+  document.body.classList.toggle('compact', d.density === 'compact');
+  document.body.classList.toggle('dark', !!d.darkMode);
+  document.body.style.fontFamily = d.fontFamily === 'mono'
+    ? 'ui-monospace,SFMono-Regular,Menlo,monospace'
+    : d.fontFamily === 'inter'
+    ? '"Segoe UI",Roboto,Arial,sans-serif'
+    : '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
+}
+
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('show'), 2500);
+}
+function setSyncUI(mode, text){
+  syncStatus = { mode, text };
+  const dot = $('syncDot'), lbl = $('syncText');
+  if(dot) dot.className = 'dot ' + (mode === 'busy' ? 'busy' : mode === 'err' ? 'err' : '');
+  if(lbl) lbl.textContent = text;
+}
+function snapshotData(){
+  return JSON.stringify({
+    company:state.company, logo:state.logo, updatedAt:state.updatedAt || 0,
+    settings:state.settings, tabConfig:state.tabConfig, design:state.design, sync:state.sync,
+    units:state.units, subcats:state.subcats,
+    parties:state.parties, items:state.items, boms:state.boms,
+    ledger:state.ledger, grns:state.grns, productions:state.productions, dispatches:state.dispatches, pageText:state.pageText, zoomByTab:state.zoomByTab, densityScaleByTab:state.densityScaleByTab
+  });
+}
+function pushUndo(label){
+  undoStack.push({ label:label||'Change', data:snapshotData() });
+  if(undoStack.length > MAX_UNDO) undoStack.shift();
+}
+function undoLast(){
+  if(!undoStack.length){ toast('Undo ke liye kuch nahi hai'); return; }
+  const snap = undoStack.pop();
+  const d = JSON.parse(snap.data);
+  Object.assign(state, {
+    company:d.company, logo:d.logo, settings:d.settings,
+    tabConfig:d.tabConfig || state.tabConfig, design:d.design || state.design, sync:d.sync || state.sync,
+    units:d.units || UNITS.slice(), subcats:d.subcats,
+    parties:d.parties || [], items:d.items || [], boms:d.boms || [],
+    ledger:d.ledger || [], grns:d.grns || [], productions:d.productions || [], dispatches:d.dispatches || [], pageText:d.pageText || state.pageText, zoomByTab:d.zoomByTab || state.zoomByTab, densityScaleByTab:d.densityScaleByTab || state.densityScaleByTab
+  });
+  state.updatedAt = Date.now();
+  applyDesign(); resetDraftsFromSeq(); save(true); toast('Undo: ' + snap.label); render();
+}
+function save(pushCloud = true){
+  localStorage.setItem(KEY, snapshotData());
+  if(pushCloud && state.sync && state.sync.provider !== 'off' && state.sync.autoSync){
+    pushToCloud(false);
+  }
+}
+function mergeArrayById(target, incoming, matchFn){
+  const map = new Map(target.map(x => [x.id, x]));
+  (incoming || []).forEach(row => {
+    if(!row || !row.id) return;
+    const dup = matchFn ? target.find(matchFn(row)) : null;
+    if(!map.has(row.id) && !dup) target.push(row);
+  });
+}
+function mergePayload(d, replaceSync = false){
+  if(!d || typeof d !== 'object') return;
+  if(d.company) state.company = d.company;
+  if(d.logo) state.logo = d.logo;
+  if(d.settings) state.settings = Object.assign({}, state.settings, d.settings);
+  if(d.tabConfig){
+    for(const k of Object.keys(DEFAULT_TAB_CONFIG)){
+      state.tabConfig[k] = Object.assign({}, DEFAULT_TAB_CONFIG[k], d.tabConfig[k] || {});
+    }
+  }
+  if(d.design) state.design = Object.assign({}, DEFAULT_DESIGN, d.design);
+  if(replaceSync && d.sync) state.sync = Object.assign({}, state.sync, d.sync);
+  if(Array.isArray(d.units)) d.units.forEach(u => { if(u && !state.units.includes(u)) state.units.push(u); });
+  if(Array.isArray(d.subcats)) d.subcats.forEach(sc => { if(sc && sc.id && !state.subcats.some(x=>x.id===sc.id)) state.subcats.push(sc); });
+  mergeArrayById(state.parties, d.parties, r => x => x.name.toLowerCase() === (r.name||'').toLowerCase());
+  mergeArrayById(state.items, d.items, r => x => x.name.toLowerCase() === (r.name||'').toLowerCase());
+  mergeArrayById(state.boms, d.boms, null);
+  mergeArrayById(state.ledger, d.ledger, null);
+  mergeArrayById(state.grns, d.grns, null);
+  mergeArrayById(state.productions, d.productions, null);
+  mergeArrayById(state.dispatches, d.dispatches, null);
+  if(d.pageText) state.pageText = Object.assign({}, state.pageText, d.pageText);
+  if(d.zoomByTab) state.zoomByTab = Object.assign({}, state.zoomByTab, d.zoomByTab);
+  if(d.densityScaleByTab) state.densityScaleByTab = Object.assign({}, state.densityScaleByTab, d.densityScaleByTab);
+  if(Number(d.updatedAt) > (state.updatedAt || 0)) state.updatedAt = Number(d.updatedAt);
+}
+function load(){
+  let foundAny = false;
+  for(const k of [KEY, ...LEGACY_KEYS]){
+    try{
+      const raw = localStorage.getItem(k);
+      if(!raw) continue;
+      mergePayload(JSON.parse(raw), k === KEY);
+      foundAny = true;
+    }catch(_){}
+  }
+  applyDesign();
+  if(foundAny) save(false);
+}
+
+/* ---------------- CLOUD SYNC ---------------- */
+function getCloudPayload(){
+  return {
+    company:state.company, logo:state.logo, updatedAt:state.updatedAt || Date.now(),
+    settings:state.settings, tabConfig:state.tabConfig, design:state.design,
+    units:state.units, subcats:state.subcats,
+    parties:state.parties, items:state.items, boms:state.boms,
+    ledger:state.ledger, grns:state.grns, productions:state.productions, dispatches:state.dispatches, pageText:state.pageText, zoomByTab:state.zoomByTab, densityScaleByTab:state.densityScaleByTab
+  };
+}
+function buildSyncHeaders(){
+  const h = { 'Content-Type':'application/json' };
+  const tok = (state.sync.netlifyToken || '').trim();
+  if(tok) h['Authorization'] = 'Bearer ' + tok;
+  return h;
+}
+function getNetlifyUrl(action){
+  const base = (state.sync.netlifyEndpoint || '/.netlify/functions/stock-sync').trim();
+  const sep = base.includes('?') ? '&' : '?';
+  const room = encodeURIComponent((state.sync.roomId || 'hm-agro-main').trim());
+  return `${base}${sep}room=${room}&action=${action}&t=${Date.now()}`;
+}
+async function pullFromCloud(manual = false){
+  const provider = state.sync.provider || 'off';
+  if(provider === 'off'){ setSyncUI('idle', 'Local Only'); return; }
+  if(isPushing) return;
+  setSyncUI('busy', 'Pulling...');
+  try{
+    let data = null;
+    if(provider === 'firebase'){
+      const url = (state.sync.firebaseUrl || DEFAULT_FIREBASE_URL).trim();
+      const res = await fetch(url + (url.includes('?')?'&':'?') + 't=' + Date.now(), { cache:'no-store' });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      data = await res.json();
+    } else if(provider === 'netlify'){
+      const res = await fetch(getNetlifyUrl('pull'), { cache:'no-store', headers:buildSyncHeaders() });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const raw = await res.json();
+      data = raw && raw.data ? raw.data : raw;
+    }
+    if(data && typeof data === 'object'){
+      const remoteTs = Number(data.updatedAt) || 0;
+      if(manual || remoteTs > (state.updatedAt || 0) || (state.items.length === 0 && (data.items||[]).length > 0)){
+        mergePayload(data, false);
+        applyDesign();
+        localStorage.setItem(KEY, snapshotData());
+        if(state.loggedIn) render();
       }
-      setupEventListeners();
-      render();
     }
-
-    function hydrateItems() {
-      // Ensure all items have a base IN in ledger if not present
-      state.items.forEach(it => {
-        const has = state.ledger.find(x => x.itemId === it.id && x.type === 'IN');
-        if (!has) {
-          state.ledger.push({ id: uid(), itemId: it.id, type: 'IN', qty: 100, price: 10, batchNo: 'INIT', date: '2026-12-01', note: 'Hydrate' });
-        }
-      });
+    const tStr = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    setSyncUI('ok', (provider === 'netlify' ? 'Netlify' : 'Firebase') + ' • ' + tStr);
+    if(manual) toast('Cloud data synced ✅');
+  } catch(err){
+    setSyncUI('err', 'Sync Offline');
+    if(manual) toast('Sync failed: ' + err.message);
+  }
+}
+async function pushToCloud(manual = false){
+  const provider = state.sync.provider || 'off';
+  if(provider === 'off'){ if(manual) toast('Sync Off hai'); return; }
+  isPushing = true;
+  state.updatedAt = Date.now();
+  localStorage.setItem(KEY, snapshotData());
+  setSyncUI('busy', 'Pushing...');
+  try{
+    const payload = getCloudPayload();
+    if(provider === 'firebase'){
+      const url = (state.sync.firebaseUrl || DEFAULT_FIREBASE_URL).trim();
+      const res = await fetch(url, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+    } else if(provider === 'netlify'){
+      const res = await fetch(getNetlifyUrl('push'), { method:'POST', headers:buildSyncHeaders(), body:JSON.stringify(payload) });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
     }
+    const tStr = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    setSyncUI('ok', (provider === 'netlify' ? 'Netlify' : 'Firebase') + ' • ' + tStr);
+    if(manual) toast('Cloud par push ho gaya ✅');
+  } catch(err){
+    setSyncUI('err', 'Push Failed');
+    if(manual) toast('Push failed: ' + err.message);
+  } finally { isPushing = false; }
+}
+function startPolling(){
+  if(pollTimer) clearInterval(pollTimer);
+  const sec = Math.max(3, parseInt(state.sync.pollSec,10) || 6);
+  pollTimer = setInterval(()=>{
+    if(!document.hidden && state.sync.autoSync && state.sync.provider !== 'off' && !isPushing) pullFromCloud(false);
+  }, sec * 1000);
+}
+function downloadNetlifyFunctionTemplate(){
+  const code = `import { getStore } from "@netlify/blobs";
+export default async (req) => {
+  const url = new URL(req.url);
+  const room = (url.searchParams.get("room") || "hm-agro-main").replace(/[^a-zA-Z0-9_-]/g, "");
+  const store = getStore("hm-agro-stock-sync");
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" }});
+  if (req.method === "GET") { const data = await store.get(room, { type: "json" }); return new Response(JSON.stringify({ ok: true, room, data: data || null }), { status: 200, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }});}
+  if (req.method === "POST") { const body = await req.json(); await store.setJSON(room, body); return new Response(JSON.stringify({ ok: true, room, updatedAt: Date.now() }), { status: 200, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }});}
+  return new Response("Method Not Allowed", { status: 405 });
+};`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([code], {type:'application/javascript'}));
+  a.download = 'stock-sync.js';
+  a.click();
+}
 
-    function save() {
-      localStorage.setItem(KEY, JSON.stringify(state));
+/* ---------------- HELPERS ---------------- */
+function seqNo(prefix, next, pad){
+  const p = String(prefix ?? '');
+  const n = Math.max(1, parseInt(next,10) || 1);
+  const w = Math.max(1, parseInt(pad,10) || 2);
+  return p + String(n).padStart(w, '0');
+}
+function yymmFromDate(dateStr){
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : today();
+  return d.slice(2,4) + d.slice(5,7);
+}
+function fgTwoLetters(name){
+  const letters = String(name || '').replace(/[^a-zA-Z]/g, '').toUpperCase();
+  return (letters || 'FG').slice(0,2).padEnd(2, 'X');
+}
+function buildFgBatchNo(prefix, fgName, dateStr, next, pad){
+  const rawPrefix = String(prefix ?? 'HM/');
+  const cleanPrefix = rawPrefix.endsWith('/') ? rawPrefix : (rawPrefix ? rawPrefix + '/' : '');
+  const seq = String(Math.max(1, parseInt(next,10) || 1)).padStart(Math.max(1, parseInt(pad,10) || 2), '0');
+  return `${cleanPrefix}${fgTwoLetters(fgName)}/${yymmFromDate(dateStr)}/${seq}`;
+}
+function resetDraftsFromSeq(){
+  grnDraft.no = seqNo(state.settings.grnPrefix, state.settings.grnNext, state.settings.grnPad);
+  grnDraft.rows.forEach((r,i)=>{ r.batchNo = grnDraft.no + batchSuffix(i); });
+  prodDraft.manualBatch = false;
+  prodDraft.no = buildFgBatchNo(state.settings.prodPrefix, prodDraft.fgName, prodDraft.date || today(), state.settings.prodNext, state.settings.prodPad);
+}
+function batchSuffix(index){
+  if(index === 0) return '';
+  let n = index - 1, out = '';
+  do { out = String.fromCharCode(65 + (n % 26)) + out; n = Math.floor(n / 26) - 1; } while(n >= 0);
+  return out;
+}
+function partyName(id){ return state.parties.find(p => p.id === id)?.name || ''; }
+function itemStock(itemId){
+  const entries = state.ledger.filter(e => e.itemId === itemId);
+  const batches = []; let inQty = 0, outQty = 0;
+  for(const e of entries){
+    if(e.type === 'IN'){
+      const q = num(e.qty);
+      batches.push({ batchNo:e.batchNo || 'DEFAULT', price:num(e.price), qty:q, balance:q, date:e.date });
+      inQty += q;
+    } else {
+      let rem = num(e.qty); outQty += rem;
+      if(e.batchNo){
+        const exact = batches.find(b => b.batchNo === e.batchNo && b.balance > 0);
+        if(exact){ const take = Math.min(exact.balance, rem); exact.balance -= take; rem -= take; }
+      }
+      for(const b of batches){
+        if(rem <= 0) break;
+        if(b.balance <= 0) continue;
+        const take = Math.min(b.balance, rem); b.balance -= take; rem -= take;
+      }
     }
+  }
+  let qty = 0, value = 0;
+  for(const b of batches){ qty += b.balance; value += b.balance * b.price; }
+  return { batches, qty, value, inQty, outQty };
+}
+function findOrCreateItem({ name, code, subcat, unit, packSize, description, spec }){
+  const cleanName = (name||'').trim();
+  const cleanCode = (code||'').trim().toUpperCase();
+  let found = state.items.find(i => (cleanCode && i.code.toUpperCase() === cleanCode) || i.name.toLowerCase() === cleanName.toLowerCase());
+  if(found){
+    if(subcat) found.subcat = subcat;
+    if(unit) found.unit = unit;
+    if(packSize !== undefined) found.packSize = packSize;
+    if(description !== undefined) found.description = description;
+    if(spec !== undefined) found.spec = spec;
+    return found;
+  }
+  const newCode = cleanCode || ((subcat||'RM') + '-' + String(state.items.length + 1).padStart(3,'0'));
+  found = { id:uid(), name:cleanName, code:newCode, subcat:subcat||'RM', unit:unit||'Kg', packSize:packSize||'', description:description||'', spec:spec||'', minStock:0 };
+  state.items.push(found);
+  return found;
+}
+function findOrCreateParty({ name, phone, gst, address, note }){
+  const clean = (name||'').trim();
+  if(!clean) return null;
+  let found = state.parties.find(p => p.name.toLowerCase() === clean.toLowerCase());
+  if(found){
+    if(phone !== undefined) found.phone = phone;
+    if(gst !== undefined) found.gst = gst;
+    if(address !== undefined) found.address = address;
+    if(note !== undefined) found.note = note;
+    return found;
+  }
+  found = { id:uid(), name:clean, phone:phone||'', gst:gst||'', address:address||'', note:note||'' };
+  state.parties.push(found);
+  return found;
+}
+function openModal(html){ $('modalBody').innerHTML = html; $('modal').classList.add('open'); }
+function closeModal(){ $('modal').classList.remove('open'); }
+function undoBtnHTML(){ return `<button class="btn sm" data-act="undo" ${undoStack.length?'':'disabled'}>↩ Undo (${undoStack.length})</button>`; }
 
-    function pushUndo(actionName) {
-      if(state.undoStack.length >= 20) state.undoStack.shift();
-      state.undoStack.push({ time: Date.now(), title: actionName, snapshot: JSON.parse(JSON.stringify(state)) });
+/* ---------------- PRODUCT-BASED BOM HELPERS (QTY per Base Qty e.g. 100 Kg) ---------------- */
+function getBomsForProduct(fgItemId, fgName){
+  return state.boms.filter(b => (fgItemId && b.fgItemId === fgItemId) || (fgName && b.fgName.toLowerCase() === fgName.toLowerCase()));
+}
+function applyBomToDraft(bomId, producedQty){
+  const bom = state.boms.find(b => b.id === bomId);
+  if(!bom) return;
+  prodDraft.selectedBomId = bom.id;
+  const baseQty = Math.max(0.0001, num(bom.baseQty) || 100);
+  const targetQty = Math.max(0, num(producedQty));
+  const factor = targetQty > 0 ? (targetQty / baseQty) : 1;
+  prodDraft.bomRows = (bom.rows || []).map(r => {
+    const it = state.items.find(x => x.id === r.itemId);
+    const qtyPerBase = num(r.qtyPerBase);
+    return {
+      itemId: r.itemId,
+      itemName: it?.name || r.itemName || '',
+      baseQty,
+      qtyPerBase,
+      batchNo: '',
+      qty: Number((qtyPerBase * factor).toFixed(4))
+    };
+  });
+}
+
+
+function getPageText(viewKey, defTitle, defSub){
+  const custom = (state.pageText && state.pageText[viewKey]) || {};
+  return {
+    title: custom.title || defTitle,
+    subtitle: custom.subtitle !== undefined ? custom.subtitle : (defSub || '')
+  };
+}
+function getZoom(viewKey){ return Number(state.zoomByTab?.[viewKey] ?? 1) || 1; }
+function getDensityScale(viewKey){ return Number(state.densityScaleByTab?.[viewKey] ?? 1) || 1; }
+function setZoom(viewKey, valNum){
+  if(!state.zoomByTab) state.zoomByTab = {};
+  state.zoomByTab[viewKey] = Math.max(0.65, Math.min(1.4, Number(valNum.toFixed(2))));
+  save(false); render();
+}
+function setDensityScale(viewKey, valNum){
+  if(!state.densityScaleByTab) state.densityScaleByTab = {};
+  state.densityScaleByTab[viewKey] = Math.max(0.7, Math.min(1.25, Number(valNum.toFixed(2))));
+  save(false); render();
+}
+function applyDensityStyleToContainer(viewKey){
+  const sc = getDensityScale(viewKey);
+  const el = $('stageScale');
+  if(!el) return;
+  const padY = Math.max(2, Math.round(9 * sc));
+  const padX = Math.max(4, Math.round(9 * sc));
+  const fs = Math.max(10, Math.round((Number(state.design?.fontSize)||14) * sc));
+  el.style.setProperty('--cell-py', padY + 'px');
+  el.style.setProperty('--cell-px', padX + 'px');
+  el.style.setProperty('--table-fs', fs + 'px');
+}
+function pageControlsHTML(viewKey){
+  const z = Math.round(getZoom(viewKey)*100);
+  const d = Math.round(getDensityScale(viewKey)*100);
+  return `<div class="toolbar-mini no-print">
+    <span class="zoom-pill" title="Page Zoom">
+      🔍 <button type="button" data-act="zoom-dec" data-vk="${esc(viewKey)}">−</button>
+      <span>${z}%</span>
+      <button type="button" data-act="zoom-inc" data-vk="${esc(viewKey)}">+</button>
+      <button type="button" data-act="zoom-reset" data-vk="${esc(viewKey)}">↺</button>
+    </span>
+    <span class="zoom-pill" title="Compact / Spacing Scale (Data ko chota aur najdeek karein)">
+      📐 <input type="range" min="70" max="125" step="5" value="${d}" data-density-range="${esc(viewKey)}" style="width:68px;padding:0;height:14px">
+      <span>${d}%</span>
+    </span>
+    <button type="button" class="btn sm" data-act="open-page-text" data-vk="${esc(viewKey)}">✏️ Edit Page Text</button>
+  </div>`;
+}
+function liveRecalcBomRows(qtyVal){
+  if(!prodDraft.useBom || !prodDraft.selectedBomId) return;
+  const bom = state.boms.find(b => b.id === prodDraft.selectedBomId);
+  if(!bom) return;
+  const baseQty = Math.max(0.0001, num(bom.baseQty) || 100);
+  const produced = Math.max(0, num(qtyVal));
+  const factor = produced / baseQty;
+  const batchMap = new Map((prodDraft.bomRows||[]).map(r => [r.itemId, r.batchNo || '']));
+  prodDraft.bomRows = (bom.rows || []).map(r => {
+    const it = state.items.find(x => x.id === r.itemId);
+    const qtyPerBase = num(r.qtyPerBase);
+    return {
+      itemId: r.itemId,
+      itemName: it?.name || r.itemName || '',
+      baseQty,
+      qtyPerBase,
+      batchNo: batchMap.get(r.itemId) || '',
+      qty: Number((qtyPerBase * factor).toFixed(4))
+    };
+  });
+}
+function renderBomRowsLiveDOM(){
+  const tbody = $('prodBomTbody');
+  if(!tbody) return;
+  tbody.innerHTML = (prodDraft.bomRows || []).map((r,i)=>{
+    const it = state.items.find(x=>x.id===r.itemId);
+    const st = it ? itemStock(it.id) : { qty:0, batches:[] };
+    const activeBatches = st.batches.filter(b => b.balance > 0);
+    return `<tr>
+      <td><b>${it?`[${esc(it.subcat)}] ${esc(it.name)}`:esc(r.itemName||'Item')}</b> <span class="code">${fmt(r.qtyPerBase)} / ${fmt(r.baseQty||100)}</span></td>
+      <td><select data-prod-bom="${i}" data-f="batchNo"><option value="">FIFO (Auto)</option>${activeBatches.map(b=>`<option value="${esc(b.batchNo)}" ${b.batchNo===r.batchNo?'selected':''}>${esc(b.batchNo)} (${fmt(b.balance)})</option>`).join('')}</select></td>
+      <td><input type="number" step="any" data-prod-bom="${i}" data-f="qty" value="${r.qty||''}" placeholder="0"></td>
+      <td class="muted">${it?`<b>${fmt(st.qty)}</b> ${esc(it.unit)}`:'—'}</td>
+    </tr>`;
+  }).join('');
+}
+function itemSearchBarHTML(context){
+  return `<div class="search-box">
+    <input id="itemSearch_${esc(context)}" data-item-search="${esc(context)}" placeholder="🔍 Search & select item (Name / Code / Category)..." autocomplete="off">
+    <div class="search-results" id="searchRes_${esc(context)}" style="display:none"></div>
+  </div>`;
+}
+
+/* ---------------- POPUPS ---------------- */
+function openItemPopup({ mode, target, rowIndex, isFg, initial }){
+  const d = initial || {};
+  openModal(`
+    <h3>${mode==='edit'?'Edit Item':'Add New Item to List'}</h3>
+    <div class="grid2">
+      <div class="field"><label>Item Name</label><input id="pmName" value="${esc(d.name||'')}"></div>
+      <div class="field"><label>Item Code</label><input id="pmCode" class="mono" value="${esc(d.code||'')}" placeholder="Auto if blank"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Category</label><select id="pmSub">${state.subcats.map(s=>`<option value="${esc(s.id)}" ${(isFg?'FG':(d.subcat||'RM'))===s.id?'selected':''}>${esc(s.label)}</option>`).join('')}</select></div>
+      <div class="field"><label>Unit</label><select id="pmUnit">${state.units.map(u=>`<option value="${esc(u)}" ${(d.unit||'Kg')===u?'selected':''}>${esc(u)}</option>`).join('')}</select></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Pack Size / Weight</label><input id="pmSize" value="${esc(d.packSize||'')}" placeholder="e.g. 50 Kg Bag, 1 Ltr"></div>
+      <div class="field"><label>Specification</label><input id="pmSpec" value="${esc(d.spec||'')}" placeholder="e.g. 90% Tech, ISO Grade"></div>
+    </div>
+    <div class="field"><label>Description</label><textarea id="pmDesc" rows="2" placeholder="Product details...">${esc(d.description||'')}</textarea></div>
+    <div class="btn-row">
+      <button class="btn primary" data-act="save-item-popup" data-mode="${esc(mode)}" data-target="${esc(target||'')}" data-i="${rowIndex??''}" data-fg="${isFg?'1':'0'}" data-id="${esc(d.id||'')}">Save to List</button>
+      <button class="btn" data-act="close-modal">Cancel</button>
+    </div>
+  `);
+}
+
+function openPartyPopup({ mode, id, initial }){
+  const d = initial || {};
+  openModal(`
+    <h3>${mode==='edit'?'Edit Party':'Add Party to List'}</h3>
+    <div class="grid2">
+      <div class="field"><label>Party / Supplier Name</label><input id="ptName" value="${esc(d.name||'')}"></div>
+      <div class="field"><label>Phone</label><input id="ptPhone" value="${esc(d.phone||'')}"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>GSTIN</label><input id="ptGst" class="mono" value="${esc(d.gst||'')}"></div>
+      <div class="field"><label>Note</label><input id="ptNote" value="${esc(d.note||'')}"></div>
+    </div>
+    <div class="field"><label>Address</label><textarea id="ptAddr" rows="2">${esc(d.address||'')}</textarea></div>
+    <div class="btn-row">
+      <button class="btn primary" data-act="save-party-popup" data-mode="${esc(mode)}" data-id="${esc(id||'')}">Save Party</button>
+      <button class="btn" data-act="close-modal">Cancel</button>
+    </div>
+  `);
+}
+
+/* ---------------- VIEWS ---------------- */
+function loginHTML(){
+  return `<div class="login-wrap"><div class="login-card">
+    ${state.logo ? `<img class="logo-img" src="${esc(state.logo)}" alt="logo">` : `<div style="font-size:42px">🌾</div>`}
+    <h1>${esc(state.company)}</h1>
+    <p class="muted" style="font-size:12.5px">Product BOM · GRN · Production · Custom Tabs</p>
+    <div class="field" style="margin-top:20px;text-align:left">
+      <label>Password</label>
+      <div class="pw-box">
+        <input id="loginPass" type="password" placeholder="Password daalein" autocomplete="off">
+        <button type="button" class="pw-toggle" data-act="toggle-pw">👁️</button>
+      </div>
+    </div>
+    <div class="err" id="loginErr"></div>
+    <button class="btn primary block" data-act="login">Login</button>
+    <div class="note-box">Sync: <b>${esc((state.sync.provider||'off').toUpperCase())}</b> · Room: <span class="mono">${esc(state.sync.roomId||'hm-agro-main')}</span></div>
+  </div></div>`;
+}
+
+function homeHTML(){
+  const cfg = state.tabConfig.home || DEFAULT_TAB_CONFIG.home;
+  const totalVal = state.items.reduce((s,i)=>s + itemStock(i.id).value, 0);
+  const thr = num(state.tabConfig.stock?.lowStockThreshold ?? 10);
+  const lowItems = state.items.filter(i => itemStock(i.id).qty <= thr);
+  const subCards = state.subcats.map(sc=>{
+    const list = state.items.filter(i=>i.subcat===sc.id);
+    const valSum = list.reduce((s,i)=>s + itemStock(i.id).value, 0);
+    return `<div class="stat" data-nav="stock:${sc.id}"><div class="muted" style="font-size:11px;font-weight:800">${esc(sc.label)}</div><div style="font-size:21px;font-weight:800;margin-top:4px">${list.length} items</div><div class="muted" style="font-size:12px">Value: ${money(valSum)}</div></div>`;
+  }).join('');
+  const pt = getPageText('home', `${cfg.icon} ${cfg.label} — ${state.company}`, `Stock Value: ${money(totalVal)} · Product BOMs: ${state.boms.length} · Parties: ${state.parties.length}`);
+  return `
+    <div class="page-head">
+      <div><h2>${esc(pt.title)}</h2><p class="muted">${esc(pt.subtitle)}</p></div>
+      <div class="btn-row">${pageControlsHTML('home')}${undoBtnHTML()}<button class="btn sm" data-act="sync-pull">↻ Pull</button><button class="btn sm" data-act="sync-push">↑ Push</button></div>
+    </div>
+    ${cfg.showStats ? `<div class="stats">${subCards}</div>` : ''}
+    ${cfg.showQuickActions ? `<div class="card"><h3>Quick Actions</h3><div class="btn-row">
+      <button class="btn primary" data-nav="production">+ New Production</button>
+      <button class="btn" data-nav="grn">+ New GRN</button>
+      <button class="btn" data-nav="lists">Master Lists</button>
+      <button class="btn" data-nav="stock">Stock</button>
+      <button class="btn" data-nav="settings">Edit Main Tab / Design</button>
+    </div></div>` : ''}
+    ${cfg.showLowStock && lowItems.length ? `<div class="card"><h3>⚠️ Low Stock Alert (≤ ${thr})</h3><div class="table-wrap"><table><thead><tr><th>Item</th><th>Cat</th><th class="ta-r">Balance</th></tr></thead><tbody>${lowItems.map(i=>`<tr><td><b>${esc(i.name)}</b></td><td>${esc(i.subcat)}</td><td class="ta-r">${fmt(itemStock(i.id).qty)} ${esc(i.unit)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}`;
+}
+
+function ensureGrnDraft(){
+  if(!grnDraft.no) grnDraft.no = seqNo(state.settings.grnPrefix, state.settings.grnNext, state.settings.grnPad);
+  if(!grnDraft.date) grnDraft.date = today();
+  grnDraft.rows.forEach((r, idx)=>{ if(!r.batchNo) r.batchNo = grnDraft.no + batchSuffix(idx); });
+}
+
+function grnHTML(){
+  ensureGrnDraft();
+  const cfg = state.tabConfig.grn || DEFAULT_TAB_CONFIG.grn;
+  const rowsHTML = grnDraft.rows.map((r,i)=>{
+    const exists = r.name.trim() && state.items.some(it => it.name.toLowerCase() === r.name.trim().toLowerCase());
+    return `<tr>
+      <td><select data-grn-row="${i}" data-f="subcat">${state.subcats.map(s=>`<option value="${esc(s.id)}" ${r.subcat===s.id?'selected':''}>${esc(s.id)}</option>`).join('')}</select></td>
+      <td><div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
+        <input list="itemNamesList" data-grn-row="${i}" data-f="name" value="${esc(r.name)}" placeholder="Type new or pick existing" style="min-width:150px;flex:1">
+        ${r.name.trim() && !exists ? `<button type="button" class="btn sm" data-act="grn-save-item" data-i="${i}">Save</button>` : ''}
+        <button type="button" class="btn sm primary" data-act="grn-add-to-list-popup" data-i="${i}">+ Add to List</button>
+      </div></td>
+      ${cfg.showCodeColumn ? `<td><input data-grn-row="${i}" data-f="code" value="${esc(r.code)}" placeholder="Code" style="width:88px"></td>` : ''}
+      ${cfg.showBatchColumn ? `<td><input data-grn-row="${i}" data-f="batchNo" class="mono" value="${esc(r.batchNo)}" style="width:110px"></td>` : ''}
+      <td><input type="number" step="any" data-grn-row="${i}" data-f="qty" value="${r.qty||''}" placeholder="0" style="width:80px"></td>
+      <td><input type="number" step="any" data-grn-row="${i}" data-f="rate" value="${r.rate||''}" placeholder="0" style="width:85px"></td>
+      <td class="ta-r"><b>${money(num(r.qty)*num(r.rate))}</b></td>
+      <td>${grnDraft.rows.length>1?`<button class="btn sm danger" data-act="grn-del-row" data-i="${i}">✕</button>`:''}</td>
+    </tr>`;
+  }).join('');
+
+  const hist = state.grns.slice().reverse().map(g=>`
+    <tr class="clickable" data-act="view-grn" data-id="${g.id}">
+      <td><span class="code">${esc(g.no)}</span></td><td>${esc(g.date)}</td><td>${esc(partyName(g.partyId) || g.supplier || '—')}</td>
+      <td class="ta-r">${g.items.length}</td><td class="ta-r"><b>${money(g.total)}</b></td>
+      <td onclick="event.stopPropagation()"><div class="btn-row"><button type="button" class="btn sm" data-act="edit-grn" data-id="${g.id}">Edit</button><button type="button" class="btn sm danger" data-act="del-grn" data-id="${g.id}">Delete</button></div></td>
+    </tr>`).join('') || `<tr><td colspan="6" class="muted" style="text-align:center">No GRNs yet</td></tr>`;
+
+  const pt = getPageText('grn', `${cfg.icon} ${cfg.label}`, 'Party & Item Add-to-List Popup · Edit / Delete');
+  return `<datalist id="itemNamesList">${state.items.map(i=>`<option value="${esc(i.name)}">`).join('')}</datalist>
+    <div class="page-head"><div><h2>${esc(pt.title)}</h2><p class="muted">${esc(pt.subtitle)}</p></div><div class="btn-row">${pageControlsHTML('grn')}${undoBtnHTML()}</div></div>
+    <div class="card">
+      <div class="grid3">
+        <div class="field"><label>GRN No.</label><input id="grnNo" class="mono" value="${esc(grnDraft.no)}"></div>
+        <div class="field"><label>Date</label><input id="grnDate" type="date" value="${esc(grnDraft.date)}"></div>
+        <div class="field"><label>Party / Supplier</label>
+          ${cfg.showPartySelect ? `<div style="display:flex;gap:6px;align-items:center">
+            <select id="grnPartySelect" style="flex:1"><option value="">-- Select Saved Party --</option>${state.parties.map(p=>`<option value="${p.id}" ${p.id===grnDraft.partyId?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+            <button type="button" class="btn sm" data-act="grn-save-party">Save</button>
+            <button type="button" class="btn sm primary" data-act="grn-party-popup">+ Add</button>
+          </div>` : ''}
+          <input id="grnSupplier" value="${esc(grnDraft.supplier)}" placeholder="Type new party name..." style="margin-top:6px">
+        </div>
+      </div>
+      <div class="btn-row" style="margin-bottom:10px"><button class="btn sm" data-act="grn-add-row">+ Add Item Row</button><button class="btn sm" data-act="quick-subcat">+ Add Category</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Cat</th><th>Item Name</th>${cfg.showCodeColumn?'<th>Code</th>':''}${cfg.showBatchColumn?'<th>Batch</th>':''}<th>Qty</th><th>Rate</th><th class="ta-r">Amount</th><th></th></tr></thead><tbody>${rowsHTML}</tbody></table></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn primary" data-act="save-grn">Save GRN &amp; Sync</button></div>
+    </div>
+    <div class="card"><h3>GRN History</h3><div class="table-wrap"><table><thead><tr><th>GRN No.</th><th>Date</th><th>Party</th><th class="ta-r">Items</th><th class="ta-r">Total</th><th>Actions</th></tr></thead><tbody>${hist}</tbody></table></div></div>`;
+}
+
+function ensureProdDraft(){
+  if(!prodDraft.date) prodDraft.date = today();
+  if(!prodDraft.manualBatch || !prodDraft.no){
+    prodDraft.no = buildFgBatchNo(state.settings.prodPrefix, prodDraft.fgName, prodDraft.date, state.settings.prodNext, state.settings.prodPad);
+  }
+}
+
+function bomManagerHTML(){
+  const fgItems = state.items.filter(i => i.subcat === 'FG');
+  const baseQty = num(bomDraft.baseQty) || num(state.tabConfig.production?.defaultBomBaseQty) || 100;
+  const totalQty = (bomDraft.rows || []).reduce((s,r)=>s + num(r.qtyPerBase), 0);
+  const rowsHTML = (bomDraft.rows || []).map((r,i)=>{
+    const exists = (r.itemName||'').trim() && state.items.some(it => it.name.toLowerCase() === r.itemName.trim().toLowerCase());
+    return `<tr>
+      <td>
+        <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
+          <input list="bomAllItems" data-bom-row="${i}" data-f="itemName" value="${esc(r.itemName || (state.items.find(x=>x.id===r.itemId)?.name||''))}" placeholder="Existing select karein ya new item type karein" style="min-width:190px;flex:1">
+          ${(r.itemName||'').trim() && !exists ? `<button type="button" class="btn sm primary" data-act="bom-add-item-popup" data-i="${i}">+ Add to List</button>` : `<button type="button" class="btn sm" data-act="bom-add-item-popup" data-i="${i}">+ New</button>`}
+        </div>
+      </td>
+      <td><input type="number" step="any" data-bom-row="${i}" data-f="qtyPerBase" value="${r.qtyPerBase||''}" placeholder="Qty in ${baseQty} Kg"></td>
+      <td class="muted">${esc(state.items.find(x=>x.id===r.itemId)?.unit || 'Kg')}</td>
+      <td>${bomDraft.rows.length>1?`<button class="btn sm danger" data-act="bom-del-row" data-i="${i}">✕</button>`:''}</td>
+    </tr>`;
+  }).join('');
+
+  const listHTML = state.boms.map(b=>`
+    <tr>
+      <td><b>${esc(b.fgName)}</b></td>
+      <td>${esc(b.name||'Standard Formulation')}</td>
+      <td>${fmt(b.baseQty||100)} Kg</td>
+      <td>${(b.rows||[]).length} items</td>
+      <td>${fmt((b.rows||[]).reduce((s,x)=>s+num(x.qtyPerBase),0))}</td>
+      <td><div class="btn-row"><button class="btn sm" data-act="edit-bom" data-id="${b.id}">Edit / Change Formulation</button><button class="btn sm danger" data-act="del-bom" data-id="${b.id}">Delete</button></div></td>
+    </tr>`).join('') || `<tr><td colspan="6" class="muted" style="text-align:center">No product formulations saved yet</td></tr>`;
+
+  return `
+    <datalist id="bomAllItems">${state.items.map(i=>`<option value="${esc(i.name)}">`).join('')}</datalist>
+    <div class="card">
+      <h3>📐 Product-Based Formulation (B.O.M — Qty per ${baseQty} Kg)</h3>
+      <p class="muted" style="margin-bottom:10px">Batch basis nahi, seedha product (jaise <b>Humitech +</b>) ke liye formulation set karein. Har baar wahi formulation auto load hogi aur editable rahegi.</p>
+      <div class="grid3">
+        <div class="field">
+          <label>FG Product</label>
+          <div style="display:flex;gap:6px">
+            <input list="bomFgList" id="bomFgName" value="${esc(bomDraft.fgName || (state.items.find(x=>x.id===bomDraft.fgItemId)?.name||''))}" placeholder="Select FG or type new">
+            <button type="button" class="btn sm primary" data-act="bom-fg-popup">+ Add to List</button>
+          </div>
+          <datalist id="bomFgList">${fgItems.map(i=>`<option value="${esc(i.name)}">`).join('')}</datalist>
+        </div>
+        <div class="field"><label>Formulation Name</label><input id="bomName" value="${esc(bomDraft.name)}" placeholder="e.g. Standard Formulation"></div>
+        <div class="field"><label>Base Qty (Kg)</label><input id="bomBaseQty" type="number" step="any" value="${baseQty}"></div>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Material (RM / PM / FG Bulk)</th><th>Qty per ${baseQty} Kg</th><th>Unit</th><th></th></tr></thead><tbody>${rowsHTML}</tbody></table></div>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn sm" data-act="bom-add-row">+ Add Material Row</button>
+        <span class="muted">Total Qty in Formulation: <b>${fmt(totalQty)}</b></span>
+        <button class="btn primary" data-act="save-bom">${bomDraft.editId?'Update Formulation':'Save Product Formulation'}</button>
+        ${bomDraft.editId?`<button class="btn" data-act="cancel-edit-bom">Cancel</button>`:''}
+      </div>
+    </div>
+    <div class="card"><h3>Saved Product Formulations (B.O.M)</h3><div class="table-wrap"><table><thead><tr><th>Product (FG)</th><th>Formulation</th><th>Base</th><th>Items</th><th>Total Qty</th><th>Actions</th></tr></thead><tbody>${listHTML}</tbody></table></div></div>`;
+}
+
+function productionHTML(){
+  ensureProdDraft();
+  const cfg = state.tabConfig.production || DEFAULT_TAB_CONFIG.production;
+  const fgItems = state.items.filter(i => i.subcat === 'FG');
+  const matchingBoms = getBomsForProduct(prodDraft.fgItemId, prodDraft.fgName);
+
+  const bomRowsHTML = (prodDraft.bomRows || []).map((r,i)=>{
+    const it = state.items.find(x=>x.id===r.itemId);
+    const st = it ? itemStock(it.id) : { qty:0, batches:[] };
+    const activeBatches = st.batches.filter(b => b.balance > 0);
+    return `<tr>
+      <td><b>${it?`[${esc(it.subcat)}] ${esc(it.name)}`:esc(r.itemName||'Item')}</b> <span class="code">${fmt(r.qtyPerBase)} / ${fmt(r.baseQty||100)}</span></td>
+      <td><select data-prod-bom="${i}" data-f="batchNo"><option value="">FIFO (Auto)</option>${activeBatches.map(b=>`<option value="${esc(b.batchNo)}" ${b.batchNo===r.batchNo?'selected':''}>${esc(b.batchNo)} (${fmt(b.balance)})</option>`).join('')}</select></td>
+      <td><input type="number" step="any" data-prod-bom="${i}" data-f="qty" value="${r.qty||''}" placeholder="0"></td>
+      <td class="muted">${it?`<b>${fmt(st.qty)}</b> ${esc(it.unit)}`:'—'}</td>
+    </tr>`;
+  }).join('');
+
+  const extraRowsHTML = (prodDraft.extraConsumes || []).map((c,i)=>{
+    const it = state.items.find(x=>x.id===c.itemId);
+    const st = it ? itemStock(it.id) : { qty:0, batches:[] };
+    const activeBatches = st.batches.filter(b => b.balance > 0);
+    return `<tr>
+      <td><select data-prod-extra="${i}" data-f="itemId"><option value="">-- Select Extra Material --</option>${state.items.map(x=>`<option value="${x.id}" ${x.id===c.itemId?'selected':''}>[${esc(x.subcat)}] ${esc(x.name)} (${fmt(itemStock(x.id).qty)} ${esc(x.unit)})</option>`).join('')}</select></td>
+      <td><select data-prod-extra="${i}" data-f="batchNo"><option value="">FIFO (Auto)</option>${activeBatches.map(b=>`<option value="${esc(b.batchNo)}" ${b.batchNo===c.batchNo?'selected':''}>${esc(b.batchNo)} (${fmt(b.balance)})</option>`).join('')}</select></td>
+      <td><input type="number" step="any" data-prod-extra="${i}" data-f="qty" value="${c.qty||''}" placeholder="0"></td>
+      <td class="muted">${it?`<b>${fmt(st.qty)}</b> ${esc(it.unit)}`:'—'}</td>
+      <td>${prodDraft.extraConsumes.length>1?`<button class="btn sm danger" data-act="prod-del-extra" data-i="${i}">✕</button>`:''}</td>
+    </tr>`;
+  }).join('');
+
+  const hist = state.productions.slice().reverse().map(p=>`
+    <tr>
+      <td><span class="code">${esc(p.no)}</span></td><td>${esc(p.date)}</td><td><b>${esc(p.fgName)}</b></td>
+      <td class="ta-r">+${fmt(p.fgQty)} ${esc(p.fgUnit)}</td><td class="ta-r">${(p.consumes||[]).length} items</td>
+      <td><div class="btn-row"><button class="btn sm" data-act="edit-prod" data-id="${p.id}">Edit</button><button class="btn sm danger" data-act="del-prod" data-id="${p.id}">Delete</button></div></td>
+    </tr>`).join('') || `<tr><td colspan="6" class="muted" style="text-align:center">No productions yet</td></tr>`;
+
+  const pt = getPageText('production', `${cfg.icon} ${cfg.label}`, 'Product-Based BOM (Qty per 100 Kg) · Completed entries are locked against BOM edits');
+  return `
+    <div class="page-head">
+      <div><h2>${esc(pt.title)}</h2><p class="muted">${esc(pt.subtitle)}</p></div>
+      <div class="btn-row">${pageControlsHTML('production')}${undoBtnHTML()}</div>
+    </div>
+    <div class="subtabs">
+      <button class="subtab ${state.prodSub==='entry'?'active':''}" data-prod-sub="entry">New Production</button>
+      <button class="subtab ${state.prodSub==='bom'?'active':''}" data-prod-sub="bom">Product Formulation (B.O.M)</button>
+    </div>
+    ${state.prodSub === 'bom' ? bomManagerHTML() : `
+      <div class="card">
+        <h3>1. Finished Goods (FG) Output</h3>
+        <div class="grid3">
+          ${cfg.showBatchField ? `<div class="field"><label>FG Batch No.</label><input id="prodNo" class="mono" value="${esc(prodDraft.no)}"></div>` : ''}
+          <div class="field"><label>Date</label><input id="prodDate" type="date" value="${esc(prodDraft.date)}"></div>
+          <div class="field"><label>FG Code</label><input id="prodFgCode" value="${esc(prodDraft.fgCode)}" placeholder="Optional"></div>
+        </div>
+        <div class="grid3">
+          <div class="field"><label>Product (Existing / Type New FG)</label>
+            <div style="display:flex;gap:6px;align-items:center">
+              <input list="fgList" id="prodFgName" value="${esc(prodDraft.fgName)}" placeholder="e.g. Humitech +">
+              <button type="button" class="btn sm primary" data-act="prod-fg-popup">+ Add to List</button>
+            </div>
+            <datalist id="fgList">${fgItems.map(i=>`<option value="${esc(i.name)}">`).join('')}</datalist>
+          </div>
+          <div class="field"><label>Produced Qty</label><input id="prodFgQty" type="number" step="any" value="${prodDraft.fgQty||''}" placeholder="100"></div>
+          <div class="field"><label>Unit</label><div style="display:flex;gap:6px"><select id="prodFgUnit">${state.units.map(u=>`<option value="${esc(u)}" ${u===prodDraft.fgUnit?'selected':''}>${esc(u)}</option>`).join('')}</select><button type="button" class="btn sm" data-act="add-unit">+ Unit</button></div></div>
+        </div>
+        ${matchingBoms.length ? `
+          <div class="banner">
+            <div class="btn-row" style="justify-content:space-between">
+              <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer">
+                <input type="checkbox" id="prodUseBom" ${prodDraft.useBom?'checked':''} style="width:auto">
+                ${esc(prodDraft.fgName)} ki formulation auto-load hai — deduction isse karein?
+              </label>
+              <div class="btn-row">
+                <select id="prodBomSelect" style="max-width:220px"><option value="">-- Select Formulation --</option>${matchingBoms.map(b=>`<option value="${b.id}" ${b.id===prodDraft.selectedBomId?'selected':''}>${esc(b.name||b.fgName)} (${fmt(b.baseQty||100)} Kg)</option>`).join('')}</select>
+                ${prodDraft.selectedBomId ? `<button type="button" class="btn sm" data-act="edit-bom" data-id="${prodDraft.selectedBomId}">Change Formulation</button>` : ''}
+              </div>
+            </div>
+          </div>` : ''}
+      </div>
+
+      ${prodDraft.useBom && prodDraft.bomRows.length ? `
+        <div class="card">
+          <h3>2. Formulation Consumption (Live Auto-Update on Qty Change)</h3>
+          <div class="table-wrap"><table><thead><tr><th>Material (Base Ratio)</th><th>Batch</th><th>Qty (Edit Allowed)</th><th>Available</th></tr></thead><tbody id="prodBomTbody">${bomRowsHTML}</tbody></table></div>
+        </div>` : ''}
+
+      ${cfg.allowExtraConsume ? `
+        <div class="card">
+          <h3>${prodDraft.useBom && prodDraft.bomRows.length ? '3.' : '2.'} Additional / Extra Consumption (Non-BOM Items)</h3>
+          <div class="table-wrap"><table><thead><tr><th>Material</th><th>Batch</th><th>Qty</th><th>Available</th><th></th></tr></thead><tbody>${extraRowsHTML}</tbody></table></div>
+          <div class="btn-row" style="margin-top:10px"><button class="btn sm" data-act="prod-add-extra">+ Add Extra Item</button><button class="btn primary" data-act="save-prod">Save Production &amp; Sync</button></div>
+        </div>` : `<div class="btn-row"><button class="btn primary" data-act="save-prod">Save Production &amp; Sync</button></div>`}
+
+      <div class="card"><h3>Production History</h3><div class="table-wrap"><table><thead><tr><th>Prod No.</th><th>Date</th><th>Product</th><th class="ta-r">Output</th><th class="ta-r">Consumed</th><th>Actions</th></tr></thead><tbody>${hist}</tbody></table></div></div>
+    `}`;
+}
+
+function listsHTML(){
+  const cfg = state.tabConfig.lists || DEFAULT_TAB_CONFIG.lists;
+  const partiesRows = state.parties.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.phone||'—')}</td><td class="mono">${esc(p.gst||'—')}</td><td>${esc(p.address||'—')}</td><td><div class="btn-row"><button class="btn sm" data-act="edit-party" data-id="${p.id}">Edit</button><button class="btn sm danger" data-act="del-party" data-id="${p.id}">Delete</button></div></td></tr>`).join('') || `<tr><td colspan="5" class="muted" style="text-align:center">No parties</td></tr>`;
+  const fgRows = state.items.filter(i=>i.subcat==='FG').map(i=>`<tr><td><span class="code">${esc(i.code)}</span></td><td><b>${esc(i.name)}</b></td><td>${esc(i.packSize||'—')}</td><td>${esc(i.unit)}</td><td>${esc(i.spec||'—')}</td><td><div class="btn-row"><button class="btn sm" data-act="edit-item" data-id="${i.id}">Edit</button><button class="btn sm danger" data-act="del-item" data-id="${i.id}">Delete</button></div></td></tr>`).join('') || `<tr><td colspan="6" class="muted" style="text-align:center">No FG items</td></tr>`;
+  const allItemsRows = state.items.map(i=>`<tr><td><span class="code">${esc(i.code)}</span></td><td><b>${esc(i.name)}</b></td><td>${esc(i.subcat)}</td><td>${esc(i.packSize||'—')}</td><td>${esc(i.unit)}</td><td>${esc(i.description||i.spec||'—')}</td><td><div class="btn-row"><button class="btn sm" data-act="edit-item" data-id="${i.id}">Edit</button><button class="btn sm danger" data-act="del-item" data-id="${i.id}">Delete</button></div></td></tr>`).join('') || `<tr><td colspan="7" class="muted" style="text-align:center">No items</td></tr>`;
+  const bomRows = state.boms.map(b=>`<tr><td><b>${esc(b.fgName)}</b></td><td>${esc(b.name||'Standard')}</td><td>${fmt(b.baseQty||100)} Kg</td><td>${(b.rows||[]).length} items</td><td><div class="btn-row"><button class="btn sm" data-act="edit-bom" data-id="${b.id}">Edit / Change</button><button class="btn sm danger" data-act="del-bom" data-id="${b.id}">Delete</button></div></td></tr>`).join('') || `<tr><td colspan="5" class="muted" style="text-align:center">No BOMs</td></tr>`;
+  const pt = getPageText('lists', `${cfg.icon} ${cfg.label}`, 'Search & select items or parties · Add new directly to list');
+  return `
+    <div class="page-head"><div><h2>${esc(pt.title)}</h2><p class="muted">${esc(pt.subtitle)}</p></div><div class="btn-row">${itemSearchBarHTML('lists')}${pageControlsHTML('lists')}${undoBtnHTML()}</div></div>
+    <div class="subtabs">
+      ${cfg.showParties?`<button class="subtab ${state.listsTab==='parties'?'active':''}" data-list-tab="parties">Party List (${state.parties.length})</button>`:''}
+      ${cfg.showFg?`<button class="subtab ${state.listsTab==='fg'?'active':''}" data-list-tab="fg">FG Item List (${state.items.filter(i=>i.subcat==='FG').length})</button>`:''}
+      ${cfg.showItems?`<button class="subtab ${state.listsTab==='items'?'active':''}" data-list-tab="items">All Items (${state.items.length})</button>`:''}
+      ${cfg.showBoms?`<button class="subtab ${state.listsTab==='boms'?'active':''}" data-list-tab="boms">BOM List (${state.boms.length})</button>`:''}
+    </div>
+    ${state.listsTab==='parties' ? `<div class="card"><div class="btn-row" style="margin-bottom:10px"><button class="btn primary sm" data-act="open-party-popup">+ Add Party</button></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>GSTIN</th><th>Address</th><th>Actions</th></tr></thead><tbody>${partiesRows}</tbody></table></div></div>` : ''}
+    ${state.listsTab==='fg' ? `<div class="card"><div class="btn-row" style="margin-bottom:10px"><button class="btn primary sm" data-act="open-fg-popup">+ Add FG Item</button></div><div class="table-wrap"><table><thead><tr><th>Code</th><th>FG Name</th><th>Pack Size</th><th>Unit</th><th>Spec</th><th>Actions</th></tr></thead><tbody>${fgRows}</tbody></table></div></div>` : ''}
+    ${state.listsTab==='items' ? `<div class="card"><div class="btn-row" style="margin-bottom:10px"><button class="btn primary sm" data-act="open-item-popup">+ Add Item</button></div><div class="table-wrap"><table><thead><tr><th>Code</th><th>Name</th><th>Cat</th><th>Pack Size</th><th>Unit</th><th>Details</th><th>Actions</th></tr></thead><tbody>${allItemsRows}</tbody></table></div></div>` : ''}
+    ${state.listsTab==='boms' ? `<div class="card"><div class="table-wrap"><table><thead><tr><th>Product (FG)</th><th>Formulation</th><th>Base Qty</th><th>Items</th><th>Actions</th></tr></thead><tbody>${bomRows}</tbody></table></div></div>` : ''}`;
+}
+
+function stockHTML(){
+  const cfg = state.tabConfig.stock || DEFAULT_TAB_CONFIG.stock;
+  const tabs = [{id:'ALL',label:'All Stock'}, ...state.subcats].map(s=>`<button class="subtab ${state.stockSub===s.id?'active':''}" data-sub="${esc(s.id)}">${esc(s.label)}</button>`).join('');
+  const rows = state.items.filter(i=>state.stockSub==='ALL'||i.subcat===state.stockSub).map(i=>{
+    const st = itemStock(i.id);
+    return `<tr>
+      <td class="clickable" data-nav="item:${i.id}"><span class="code">${esc(i.code)}</span></td>
+      <td class="clickable" data-nav="item:${i.id}"><b>${esc(i.name)}</b>${cfg.showSpec?`<div class="muted" style="font-size:11.5px">${esc(i.packSize||'')} ${esc(i.spec||'')}</div>`:''}</td>
+      <td>${esc(i.subcat)}</td><td>${esc(i.unit)}</td>
+      <td class="ta-r"><b>${fmt(st.qty)}</b></td>
+      ${cfg.showValue?`<td class="ta-r">${money(st.value)}</td>`:''}
+      <td><div class="btn-row"><button class="btn sm" data-act="edit-item" data-id="${i.id}">Edit</button><button class="btn sm danger" data-act="del-item" data-id="${i.id}">Delete</button></div></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="7" class="muted" style="text-align:center">No items</td></tr>`;
+  const pt = getPageText('stock', `${cfg.icon} ${cfg.label}`, 'Search & select any item to view stock or generate item-wise report');
+  const selId = state.selectedReportItemId || '';
+  const selItem = state.items.find(x => x.id === selId);
+  const selStock = selItem ? itemStock(selItem.id) : null;
+  const selCard = selItem ? `<div class="banner" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+    <div><b>Selected Item:</b> ${esc(selItem.name)} <span class="code">${esc(selItem.code)}</span> · Balance: <b>${fmt(selStock.qty)} ${esc(selItem.unit)}</b> · Value: <b>${money(selStock.value)}</b></div>
+    <div class="btn-row">
+      <button class="btn sm primary" data-act="go-item-report" data-id="${selItem.id}">📊 Generate Item Report</button>
+      <button class="btn sm" data-nav="item:${selItem.id}">Ledger</button>
+      <button class="btn sm" data-act="clear-selected-item">✕</button>
+    </div>
+  </div>` : '';
+  return `<div class="page-head"><div><h2>${esc(pt.title)}</h2><p class="muted">${esc(pt.subtitle)}</p></div><div class="btn-row">${itemSearchBarHTML('stock')}${pageControlsHTML('stock')}${undoBtnHTML()}${state.role==='admin'?`<button class="btn primary" data-act="open-item-popup">+ Add Item</button>`:''}</div></div>
+    ${selCard}
+    <div class="subtabs">${tabs}</div><div class="card"><div class="table-wrap"><table><thead><tr><th>Code</th><th>Item</th><th>Cat</th><th>Unit</th><th class="ta-r">Balance</th>${cfg.showValue?'<th class="ta-r">Value</th>':''}<th>Actions</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+
+function itemDetailHTML(id){
+  const it = state.items.find(x=>x.id===id); if(!it) return `<div class="card">Item not found</div>`;
+  const st = itemStock(id);
+  const rows = state.ledger.filter(e=>e.itemId===id).slice().reverse().map(e=>`<tr><td><span class="tag ${e.type==='IN'?'in':'out'}">${e.type}</span></td><td class="mono">${esc(e.batchNo||'—')}</td><td class="ta-r">${fmt(e.qty)} ${esc(it.unit)}</td><td class="ta-r">${e.type==='IN'?money(e.price):'—'}</td><td>${esc(e.date)}</td><td>${esc(e.note||'')}</td><td><div class="btn-row"><button class="btn sm" data-act="edit-ledger" data-id="${e.id}">Edit</button><button class="btn sm danger" data-act="del-ledger" data-id="${e.id}">Delete</button></div></td></tr>`).join('') || `<tr><td colspan="7" class="muted" style="text-align:center">No movements</td></tr>`;
+  return `<div class="page-head"><div><h2>${esc(it.name)} <span class="code">${esc(it.code)}</span></h2><p class="muted">${esc(it.packSize||'')} · ${esc(it.spec||'')} · Balance: <b>${fmt(st.qty)} ${esc(it.unit)}</b></p></div><div class="btn-row">${undoBtnHTML()}<button class="btn" data-nav="stock">← Stock</button></div></div><div class="card"><h3>Ledger</h3><div class="table-wrap"><table><thead><tr><th>Type</th><th>Batch</th><th class="ta-r">Qty</th><th class="ta-r">Rate</th><th>Date</th><th>Note</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+
+function reportsHTML(){
+  const cfg = state.tabConfig.reports || DEFAULT_TAB_CONFIG.reports;
+  const pt = getPageText('reports', `${cfg.icon} ${cfg.label}`, 'Stock, Ledger, GRN, Dispatch & Selected Item Reports');
+  const selItemId = state.selectedReportItemId || '';
+  return `<div class="page-head"><div><h2>${esc(pt.title)}</h2><p class="muted">${esc(pt.subtitle)}</p></div><div class="btn-row">${pageControlsHTML('reports')}${undoBtnHTML()}</div></div>
+    <div class="card"><div class="grid4">
+      <div class="field"><label>Report Type</label><select id="repType"><option value="stock" ${cfg.defaultType==='stock'?'selected':''}>Stock Summary</option><option value="ledger" ${cfg.defaultType==='ledger'?'selected':''}>Movement Ledger</option><option value="grn" ${cfg.defaultType==='grn'?'selected':''}>GRN Register</option><option value="dispatch" ${cfg.defaultType==='dispatch'?'selected':''}>Dispatch Register</option></select></div>
+      <div class="field"><label>Category Filter</label><select id="repSub"><option value="ALL">All Categories</option>${state.subcats.map(s=>`<option value="${esc(s.id)}">${esc(s.label)}</option>`).join('')}</select></div>
+      <div class="field"><label>Particular Item</label><select id="repItem"><option value="">-- All Items --</option>${state.items.map(i=>`<option value="${i.id}" ${i.id===selItemId?'selected':''}>${esc(i.name)} (${esc(i.code)})</option>`).join('')}</select></div>
+      <div class="field"><label>Pages</label><select id="repPages"><option value="auto" ${cfg.defaultPages==='auto'?'selected':''}>Auto</option><option value="1" ${cfg.defaultPages==='1'?'selected':''}>1 Page</option><option value="2" ${cfg.defaultPages==='2'?'selected':''}>2 Pages</option></select></div>
+    </div><div class="btn-row"><button class="btn primary" data-act="export-excel">Save as Excel (.xls)</button><button class="btn" data-act="export-pdf">Print / PDF</button></div></div>
+    <div class="card" id="repPreview"></div>`;
+}
+
+function editMainTabCardHTML(){
+  const tk = state.editTabKey || 'home';
+  const c = state.tabConfig[tk] || DEFAULT_TAB_CONFIG[tk];
+  let extra = '';
+  if(tk === 'home'){
+    extra = `<div class="grid3">
+      <label class="btn-row"><input type="checkbox" id="tc_showStats" ${c.showStats?'checked':''} style="width:auto"> Show Stat Cards</label>
+      <label class="btn-row"><input type="checkbox" id="tc_showQuickActions" ${c.showQuickActions?'checked':''} style="width:auto"> Show Quick Actions</label>
+      <label class="btn-row"><input type="checkbox" id="tc_showLowStock" ${c.showLowStock?'checked':''} style="width:auto"> Show Low Stock Alert</label>
+    </div>`;
+  } else if(tk === 'production'){
+    extra = `<div class="grid3">
+      <div class="field"><label>Default BOM Base Qty (Kg)</label><input id="tc_defaultBomBaseQty" type="number" value="${c.defaultBomBaseQty||100}"></div>
+      <label class="btn-row"><input type="checkbox" id="tc_allowExtraConsume" ${c.allowExtraConsume?'checked':''} style="width:auto"> Allow Extra Consumption</label>
+      <label class="btn-row"><input type="checkbox" id="tc_showBatchField" ${c.showBatchField?'checked':''} style="width:auto"> Show Batch Field</label>
+    </div>`;
+  } else if(tk === 'grn'){
+    extra = `<div class="grid3">
+      <label class="btn-row"><input type="checkbox" id="tc_showPartySelect" ${c.showPartySelect?'checked':''} style="width:auto"> Show Party Dropdown</label>
+      <label class="btn-row"><input type="checkbox" id="tc_showCodeColumn" ${c.showCodeColumn?'checked':''} style="width:auto"> Show Code Column</label>
+      <label class="btn-row"><input type="checkbox" id="tc_showBatchColumn" ${c.showBatchColumn?'checked':''} style="width:auto"> Show Batch Column</label>
+    </div>`;
+  } else if(tk === 'lists'){
+    extra = `<div class="grid4">
+      <label class="btn-row"><input type="checkbox" id="tc_showParties" ${c.showParties?'checked':''} style="width:auto"> Show Parties</label>
+      <label class="btn-row"><input type="checkbox" id="tc_showFg" ${c.showFg?'checked':''} style="width:auto"> Show FG Items</label>
+      <label class="btn-row"><input type="checkbox" id="tc_showItems" ${c.showItems?'checked':''} style="width:auto"> Show All Items</label>
+      <label class="btn-row"><input type="checkbox" id="tc_showBoms" ${c.showBoms?'checked':''} style="width:auto"> Show BOM List</label>
+    </div>`;
+  } else if(tk === 'stock'){
+    extra = `<div class="grid3">
+      <div class="field"><label>Low Stock Threshold</label><input id="tc_lowStockThreshold" type="number" value="${c.lowStockThreshold??10}"></div>
+      <label class="btn-row"><input type="checkbox" id="tc_showValue" ${c.showValue?'checked':''} style="width:auto"> Show Stock Value</label>
+      <label class="btn-row"><input type="checkbox" id="tc_showSpec" ${c.showSpec?'checked':''} style="width:auto"> Show Pack Size/Spec</label>
+    </div>`;
+  } else if(tk === 'reports'){
+    extra = `<div class="grid3">
+      <div class="field"><label>Default Report</label><select id="tc_defaultType"><option value="stock" ${c.defaultType==='stock'?'selected':''}>Stock</option><option value="ledger" ${c.defaultType==='ledger'?'selected':''}>Ledger</option><option value="grn" ${c.defaultType==='grn'?'selected':''}>GRN</option></select></div>
+      <div class="field"><label>Default Pages</label><select id="tc_defaultPages"><option value="auto" ${c.defaultPages==='auto'?'selected':''}>Auto</option><option value="1" ${c.defaultPages==='1'?'selected':''}>1 Page</option><option value="2" ${c.defaultPages==='2'?'selected':''}>2 Pages</option></select></div>
+      <label class="btn-row"><input type="checkbox" id="tc_showCompanyHeader" ${c.showCompanyHeader?'checked':''} style="width:auto"> Show Company Header</label>
+    </div>`;
+  }
+  return `
+    <div class="card">
+      <h3>🧭 Edit Main Tab</h3>
+      <div class="grid4">
+        <div class="field"><label>Select Main Tab</label>
+          <select id="editTabSelect">
+            ${Object.keys(DEFAULT_TAB_CONFIG).map(k=>`<option value="${k}" ${k===tk?'selected':''}>${esc(state.tabConfig[k].icon)} ${esc(state.tabConfig[k].label)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>Tab Name</label><input id="tc_label" value="${esc(c.label)}"></div>
+        <div class="field"><label>Icon / Emoji</label><input id="tc_icon" value="${esc(c.icon)}"></div>
+        <div class="field"><label>Visibility</label><select id="tc_visible"><option value="1" ${c.visible?'selected':''}>Visible</option><option value="0" ${!c.visible?'selected':''}>Hidden</option></select></div>
+      </div>
+      <div style="margin:10px 0">${extra}</div>
+      <div class="btn-row"><button class="btn primary" data-act="save-tab-config">Save Main Tab Settings</button></div>
+    </div>`;
+}
+
+function settingsHTML(){
+  const sy = state.sync, d = Object.assign({}, DEFAULT_DESIGN, state.design || {});
+  return `
+    <div class="page-head"><div><h2>⚙️ Settings &amp; Design Control</h2></div><div class="btn-row">${undoBtnHTML()}</div></div>
+    ${editMainTabCardHTML()}
+    <div class="card">
+      <h3>🎨 Website Design &amp; Theme</h3>
+      <div class="grid4">
+        <div class="field"><label>Theme Accent Color</label><input id="desAccent" type="color" value="${esc(d.accent)}"></div>
+        <div class="field"><label>Background Color</label><input id="desBg" type="color" value="${esc(d.bg)}"></div>
+        <div class="field"><label>Card Color</label><input id="desCard" type="color" value="${esc(d.card)}"></div>
+        <div class="field"><label>Corner Radius (px)</label><input id="desRadius" type="number" min="4" max="28" value="${d.radius}"></div>
+      </div>
+      <div class="grid4">
+        <div class="field"><label>Font Size (px)</label><input id="desFontSize" type="number" min="12" max="18" value="${d.fontSize}"></div>
+        <div class="field"><label>Table Density</label><select id="desDensity"><option value="normal" ${d.density==='normal'?'selected':''}>Normal</option><option value="compact" ${d.density==='compact'?'selected':''}>Compact</option></select></div>
+        <div class="field"><label>Font Style</label><select id="desFont"><option value="system" ${d.fontFamily==='system'?'selected':''}>Modern System</option><option value="inter" ${d.fontFamily==='inter'?'selected':''}>Clean Sans</option><option value="mono" ${d.fontFamily==='mono'?'selected':''}>Monospace</option></select></div>
+        <div class="field"><label>Mode</label><select id="desDark"><option value="0" ${!d.darkMode?'selected':''}>Light Mode</option><option value="1" ${d.darkMode?'selected':''}>Dark Mode</option></select></div>
+      </div>
+      <div class="btn-row"><button class="btn primary" data-act="save-design">Apply &amp; Save Design</button><button class="btn" data-act="reset-design">Reset Default Theme</button></div>
+    </div>
+    <div class="card"><h3>🌐 Multi-Device Synchronizer</h3>
+      <div class="grid3">
+        <div class="field"><label>Sync Provider</label><select id="syncProvider"><option value="firebase" ${sy.provider==='firebase'?'selected':''}>Firebase Realtime DB</option><option value="netlify" ${sy.provider==='netlify'?'selected':''}>Netlify Function (Blobs)</option><option value="off" ${sy.provider==='off'?'selected':''}>Offline / Local Only</option></select></div>
+        <div class="field"><label>Room / Org ID</label><input id="syncRoom" class="mono" value="${esc(sy.roomId||'hm-agro-main')}"></div>
+        <div class="field"><label>Auto Poll (Sec)</label><input id="syncPoll" type="number" min="3" value="${sy.pollSec||6}"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Firebase JSON URL</label><input id="syncFirebaseUrl" class="mono" value="${esc(sy.firebaseUrl||DEFAULT_FIREBASE_URL)}"></div>
+        <div class="field"><label>Netlify Endpoint</label><input id="syncNetlifyEndpoint" class="mono" value="${esc(sy.netlifyEndpoint||'/.netlify/functions/stock-sync')}"></div>
+      </div>
+      <div class="btn-row"><button class="btn primary" data-act="save-sync">Save Sync Settings</button><button class="btn" data-act="sync-pull">↻ Pull Now</button><button class="btn" data-act="sync-push">↑ Push Now</button><button class="btn" data-act="dl-netlify-fn">⬇ Download stock-sync.js</button></div>
+    </div>
+    <div class="card"><h3>Company &amp; Backup</h3>
+      <div class="grid2"><div class="field"><label>Company Name</label><input id="setCompany" value="${esc(state.company)}"></div><div class="field"><label>Logo</label><input id="setLogo" type="file" accept="image/*"></div></div>
+      <div class="btn-row"><button class="btn primary" data-act="save-company">Save Company</button><button class="btn" data-act="backup-json">Export JSON</button><label class="btn" style="cursor:pointer">Import JSON <input id="importJson" type="file" accept=".json" style="display:none"></label><button class="btn danger" data-act="reset-demo">Reset Data</button></div>
+    </div>`;
+}
+
+
+function dispatchHTML(){
+  const cfg = state.tabConfig.dispatch || DEFAULT_TAB_CONFIG.dispatch;
+  if(!dispDraft.no) dispDraft.no = 'DSP-' + String((state.dispatches?.length||0)+1).padStart(3,'0');
+  if(!dispDraft.date) dispDraft.date = today();
+  const pt = getPageText('dispatch', `${cfg.icon} ${cfg.label}`, 'Select item or Add to List · Select customer/party or Add to List · Auto stock deduction & Edit');
+  const rowsHTML = dispDraft.rows.map((r,i)=>{
+    const it = state.items.find(x=>x.id===r.itemId || (r.itemName && x.name.toLowerCase()===r.itemName.trim().toLowerCase()));
+    const st = it ? itemStock(it.id) : { qty:0, batches:[] };
+    const activeBatches = st.batches.filter(b => b.balance > 0);
+    return `<tr>
+      <td>
+        <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
+          <input list="dispItemsList" data-disp-row="${i}" data-f="itemName" value="${esc(r.itemName || it?.name || '')}" placeholder="Search/select item..." style="min-width:170px;flex:1">
+          <button type="button" class="btn sm primary" data-act="disp-add-item-popup" data-i="${i}">+ Add to List</button>
+        </div>
+      </td>
+      ${cfg.showBatchColumn ? `<td><select data-disp-row="${i}" data-f="batchNo"><option value="">FIFO (Auto)</option>${activeBatches.map(b=>`<option value="${esc(b.batchNo)}" ${b.batchNo===r.batchNo?'selected':''}>${esc(b.batchNo)} (${fmt(b.balance)})</option>`).join('')}</select></td>` : ''}
+      <td><input type="number" step="any" data-disp-row="${i}" data-f="qty" value="${r.qty||''}" placeholder="0" style="width:85px"></td>
+      <td><input type="number" step="any" data-disp-row="${i}" data-f="rate" value="${r.rate||''}" placeholder="0" style="width:85px"></td>
+      <td class="muted">${it?`<b>${fmt(st.qty)}</b> ${esc(it.unit)}`:'—'}</td>
+      <td class="ta-r"><b>${money(num(r.qty)*num(r.rate))}</b></td>
+      <td>${dispDraft.rows.length>1?`<button class="btn sm danger" data-act="disp-del-row" data-i="${i}">✕</button>`:''}</td>
+    </tr>`;
+  }).join('');
+
+  const hist = (state.dispatches||[]).slice().reverse().map(d=>`
+    <tr>
+      <td><span class="code">${esc(d.no)}</span></td>
+      <td>${esc(d.date)}</td>
+      <td><b>${esc(partyName(d.partyId) || d.customer || '—')}</b></td>
+      <td>${esc(d.vehicleNo||'—')}</td>
+      <td class="ta-r">${(d.items||[]).length}</td>
+      <td class="ta-r"><b>${money(d.total)}</b></td>
+      <td><div class="btn-row">
+        <button class="btn sm" data-act="edit-dispatch" data-id="${d.id}">Edit</button>
+        <button class="btn sm danger" data-act="del-dispatch" data-id="${d.id}">Delete</button>
+      </div></td>
+    </tr>`).join('') || `<tr><td colspan="7" class="muted" style="text-align:center">No dispatches yet</td></tr>`;
+
+  return `
+    <datalist id="dispItemsList">${state.items.map(i=>`<option value="${esc(i.name)}">`).join('')}</datalist>
+    <div class="page-head">
+      <div><h2>${esc(pt.title)}</h2><p class="muted">${esc(pt.subtitle)}</p></div>
+      <div class="btn-row">${pageControlsHTML('dispatch')}${undoBtnHTML()}</div>
+    </div>
+    <div class="card">
+      <div class="grid3">
+        <div class="field"><label>Dispatch No.</label><input id="dispNo" class="mono" value="${esc(dispDraft.no)}"></div>
+        <div class="field"><label>Date</label><input id="dispDate" type="date" value="${esc(dispDraft.date)}"></div>
+        <div class="field"><label>Vehicle No.</label><input id="dispVehicle" class="mono" value="${esc(dispDraft.vehicleNo)}" placeholder="e.g. HR45-1234"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Customer / Party Name</label>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input list="partyNamesList" id="dispCustomer" value="${esc(dispDraft.customer || partyName(dispDraft.partyId))}" placeholder="Party name daalkar select karein...">
+            <datalist id="partyNamesList">${state.parties.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>
+            <button type="button" class="btn sm primary" data-act="disp-party-popup">+ Add to List</button>
+          </div>
+        </div>
+        <div class="field"><label>Note / Challan Ref</label><input id="dispNote" value="${esc(dispDraft.note)}" placeholder="Optional"></div>
+      </div>
+      <div class="btn-row" style="margin-bottom:10px"><button class="btn sm" data-act="disp-add-row">+ Add Item Row</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Item</th>${cfg.showBatchColumn?'<th>Batch</th>':''}<th>Qty</th><th>Rate</th><th>Available</th><th class="ta-r">Amount</th><th></th></tr></thead><tbody>${rowsHTML}</tbody></table></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn primary" data-act="save-dispatch">Save Dispatch &amp; Deduct Stock</button></div>
+    </div>
+    <div class="card"><h3>Dispatch History</h3><div class="table-wrap"><table><thead><tr><th>Dispatch No.</th><th>Date</th><th>Customer / Party</th><th>Vehicle</th><th class="ta-r">Items</th><th class="ta-r">Total</th><th>Actions</th></tr></thead><tbody>${hist}</tbody></table></div></div>`;
+}
+
+function appHTML(){
+  let body = state.view==='production'?productionHTML():state.view==='grn'?grnHTML():state.view==='lists'?listsHTML():state.view==='stock'?stockHTML():state.view==='dispatch'?dispatchHTML():state.view==='reports'?reportsHTML():state.view==='settings'?settingsHTML():state.view.startsWith('item:')?itemDetailHTML(state.view.slice(5)):homeHTML();
+  const tabOrder = ['home','production','grn','dispatch','lists','stock','reports','settings'];
+  const navTabs = tabOrder.filter(k => k==='settings' || state.tabConfig[k]?.visible !== false).map(k => {
+    const c = state.tabConfig[k] || DEFAULT_TAB_CONFIG[k];
+    return `<button class="tab ${state.view===k?'active':''}" data-nav="${k}">${esc(c.icon)} ${esc(c.label)}</button>`;
+  }).join('');
+  return `
+    <header class="topbar">
+      <div class="brand">${state.logo?`<img src="${esc(state.logo)}" alt="">`:'🌾'} <span>${esc(state.company)}</span></div>
+      <div class="btn-row">
+        <span class="sync-pill"><span class="dot ${syncStatus.mode==='busy'?'busy':syncStatus.mode==='err'?'err':''}" id="syncDot"></span><span id="syncText">${esc(syncStatus.text)}</span></span>
+        <button class="btn sm" data-act="sync-pull">↻</button>
+        ${undoBtnHTML()}
+        <span class="role-badge ${state.role}">${state.role}</span>
+        <button class="btn sm" data-act="logout">Logout</button>
+      </div>
+    </header>
+    <nav class="tabs">${navTabs}</nav>
+    <main class="container"><div class="stage-wrap"><div class="stage-inner" id="stageScale" style="transform:scale(${getZoom(state.view)})">${body}</div></div></main>`;
+}
+
+function buildReportTable(){
+  const type = $('repType')?.value || 'stock', sub = $('repSub')?.value || 'ALL', itemId = $('repItem')?.value || state.selectedReportItemId || '', pages = $('repPages')?.value || 'auto';
+  let html = '';
+  if(type==='stock'){
+    const list = state.items.filter(i=>(sub==='ALL'||i.subcat===sub) && (!itemId || i.id===itemId));
+    html = `<table><thead><tr><th>Code</th><th>Item</th><th>Cat</th><th>Balance</th><th>Value</th></tr></thead><tbody>${list.map(i=>{const st=itemStock(i.id);return`<tr><td>${esc(i.code)}</td><td>${esc(i.name)}</td><td>${esc(i.subcat)}</td><td>${fmt(st.qty)} ${esc(i.unit)}</td><td>${money(st.value)}</td></tr>`;}).join('')}</tbody></table>`;
+  } else if(type==='grn'){
+    html = `<table><thead><tr><th>GRN No.</th><th>Date</th><th>Party</th><th>Items</th><th>Total</th></tr></thead><tbody>${state.grns.map(g=>`<tr><td>${esc(g.no)}</td><td>${esc(g.date)}</td><td>${esc(partyName(g.partyId)||g.supplier||'')}</td><td>${g.items.length}</td><td>${money(g.total)}</td></tr>`).join('')}</tbody></table>`;
+  } else if(type==='dispatch'){
+    html = `<table><thead><tr><th>Dispatch No.</th><th>Date</th><th>Customer / Party</th><th>Vehicle</th><th>Items</th><th>Total</th></tr></thead><tbody>${(state.dispatches||[]).map(d=>`<tr><td>${esc(d.no)}</td><td>${esc(d.date)}</td><td>${esc(partyName(d.partyId)||d.customer||'')}</td><td>${esc(d.vehicleNo||'')}</td><td>${(d.items||[]).length}</td><td>${money(d.total)}</td></tr>`).join('')}</tbody></table>`;
+  } else {
+    html = `<table><thead><tr><th>Date</th><th>Type</th><th>Item</th><th>Batch</th><th>Qty</th><th>Rate</th></tr></thead><tbody>${state.ledger.slice().reverse().map(e=>{const it=state.items.find(x=>x.id===e.itemId);if(sub!=='ALL'&&it?.subcat!==sub)return'';if(itemId&&e.itemId!==itemId)return'';return`<tr><td>${esc(e.date)}</td><td>${esc(e.type)}</td><td>${esc(it?.name||'')}</td><td>${esc(e.batchNo||'')}</td><td>${fmt(e.qty)}</td><td>${money(e.price)}</td></tr>`;}).join('')}</tbody></table>`;
+  }
+  if($('repPreview')) $('repPreview').innerHTML = `<div class="print-pages pages-${esc(pages)}">${html}</div>`;
+  return html;
+}
+
+function handleAction(act, el){
+  if(act==='undo') return undoLast();
+
+  if(act==='zoom-inc') return setZoom(el.dataset.vk, getZoom(el.dataset.vk)+0.1);
+  if(act==='zoom-dec') return setZoom(el.dataset.vk, getZoom(el.dataset.vk)-0.1);
+  if(act==='zoom-reset') return setZoom(el.dataset.vk, 1);
+  if(act==='clear-selected-item'){ state.selectedReportItemId=''; render(); return; }
+  if(act==='go-item-report'){ state.selectedReportItemId=el.dataset.id; state.view='reports'; render(); return; }
+  if(act==='open-page-text'){
+    const vk = el.dataset.vk || state.view;
+    const pt = getPageText(vk, vk.toUpperCase(), '');
+    openModal(`<h3>Edit Page Text (${esc(vk)})</h3>
+      <div class="field"><label>Page Heading</label><input id="ptTitle" value="${esc(pt.title)}"></div>
+      <div class="field"><label>Subtitle / Description</label><input id="ptSub" value="${esc(pt.subtitle)}"></div>
+      <div class="btn-row">
+        <button class="btn primary" data-act="save-page-text" data-vk="${esc(vk)}">Save Text</button>
+        <button class="btn" data-act="reset-page-text" data-vk="${esc(vk)}">Reset Default</button>
+        <button class="btn" data-act="close-modal">Cancel</button>
+      </div>`);
+    return;
+  }
+  if(act==='save-page-text'){
+    const vk = el.dataset.vk;
+    pushUndo('Edit page text');
+    state.pageText[vk] = { title: val('ptTitle'), subtitle: val('ptSub') };
+    save(); closeModal(); toast('Page text updated ✅'); render(); return;
+  }
+  if(act==='reset-page-text'){
+    const vk = el.dataset.vk;
+    pushUndo('Reset page text');
+    delete state.pageText[vk];
+    save(); closeModal(); toast('Default text restored'); render(); return;
+  }
+
+  if(act==='toggle-pw'){ const inp=$('loginPass'); if(inp) inp.type=inp.type==='password'?'text':'password'; return; }
+  if(act==='login'){
+    const p=val('loginPass');
+    if(p===state.settings.adminPass){ state.loggedIn=true; state.role='admin'; state.view='home'; render(); pullFromCloud(false); toast('Admin login ✅'); }
+    else if(p===state.settings.viewerPass){ state.loggedIn=true; state.role='viewer'; state.view='home'; render(); pullFromCloud(false); toast('Viewer login ✅'); }
+    else $('loginErr').textContent='Galat password!';
+    return;
+  }
+  if(act==='logout'){ state.loggedIn=false; state.role=null; render(); return; }
+  if(act==='sync-pull') return pullFromCloud(true);
+  if(act==='sync-push') return pushToCloud(true);
+  if(act==='dl-netlify-fn') return downloadNetlifyFunctionTemplate();
+  if(act==='close-modal') return closeModal();
+  if(act==='export-excel'){ const tbl=buildReportTable(); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([`\uFEFF<html><meta charset="utf-8"><body>${tbl}</body></html>`],{type:'application/vnd.ms-excel'})); a.download='hm_agro_report.xls'; a.click(); return; }
+  if(act==='export-pdf'){ buildReportTable(); window.print(); return; }
+  if(act==='view-grn'){ const g=state.grns.find(x=>x.id===el.dataset.id); if(!g)return; openModal(`<h3>GRN ${esc(g.no)}</h3><p class="muted">${esc(g.date)} · ${esc(partyName(g.partyId)||g.supplier||'')}</p><div class="table-wrap" style="margin:10px 0"><table><thead><tr><th>Item</th><th>Batch</th><th>Qty</th><th>Rate</th></tr></thead><tbody>${g.items.map(x=>`<tr><td>${esc(x.name)}</td><td class="mono">${esc(x.batchNo)}</td><td>${fmt(x.qty)}</td><td>${money(x.rate)}</td></tr>`).join('')}</tbody></table></div><button class="btn" data-act="close-modal">Close</button>`); return; }
+
+  if(state.role!=='admin'){ toast('Admin login required'); return; }
+
+  if(act==='save-tab-config'){
+    const tk = state.editTabKey;
+    const c = state.tabConfig[tk] || Object.assign({}, DEFAULT_TAB_CONFIG[tk]);
+    pushUndo('Edit Main Tab ' + tk);
+    c.label = val('tc_label') || c.label;
+    c.icon = val('tc_icon') || c.icon;
+    c.visible = tk === 'settings' ? true : val('tc_visible') === '1';
+    if(tk==='home'){ c.showStats=$('tc_showStats').checked; c.showQuickActions=$('tc_showQuickActions').checked; c.showLowStock=$('tc_showLowStock').checked; }
+    if(tk==='production'){ c.defaultBomBaseQty=num(val('tc_defaultBomBaseQty'))||100; c.allowExtraConsume=$('tc_allowExtraConsume').checked; c.showBatchField=$('tc_showBatchField').checked; }
+    if(tk==='grn'){ c.showPartySelect=$('tc_showPartySelect').checked; c.showCodeColumn=$('tc_showCodeColumn').checked; c.showBatchColumn=$('tc_showBatchColumn').checked; }
+    if(tk==='lists'){ c.showParties=$('tc_showParties').checked; c.showFg=$('tc_showFg').checked; c.showItems=$('tc_showItems').checked; c.showBoms=$('tc_showBoms').checked; }
+    if(tk==='stock'){ c.lowStockThreshold=num(val('tc_lowStockThreshold')); c.showValue=$('tc_showValue').checked; c.showSpec=$('tc_showSpec').checked; }
+    if(tk==='reports'){ c.defaultType=val('tc_defaultType'); c.defaultPages=val('tc_defaultPages'); c.showCompanyHeader=$('tc_showCompanyHeader').checked; }
+    state.tabConfig[tk] = c; save(); toast('Tab settings saved ✅'); render();
+  } else if(act==='save-design'){
+    pushUndo('Update Design');
+    state.design = {
+      accent: val('desAccent') || '#0f766e',
+      bg: val('desBg') || '#f1f5f9',
+      card: val('desCard') || '#ffffff',
+      radius: Math.max(4, Math.min(28, num(val('desRadius')) || 14)),
+      fontSize: Math.max(12, Math.min(18, num(val('desFontSize')) || 14)),
+      density: val('desDensity') || 'normal',
+      fontFamily: val('desFont') || 'system',
+      darkMode: val('desDark') === '1'
+    };
+    applyDesign(); save(); toast('Theme saved ✅'); render();
+  } else if(act==='reset-design'){
+    pushUndo('Reset Design'); state.design = Object.assign({}, DEFAULT_DESIGN); applyDesign(); save(); toast('Default theme restored'); render();
+  } else if(act==='grn-save-party'){
+    const name=val('grnSupplier')||partyName(grnDraft.partyId); if(!name){toast('Party name daalein');return;}
+    pushUndo('Save party'); const p=findOrCreateParty({name}); grnDraft.partyId=p.id; grnDraft.supplier=p.name; save(); toast('Party saved ✅'); render();
+  } else if(act==='grn-party-popup' || act==='open-party-popup'){
+    openPartyPopup({ mode:'add', initial:{ name: val('grnSupplier') } });
+  } else if(act==='edit-party'){
+    const p=state.parties.find(x=>x.id===el.dataset.id); if(!p)return; openPartyPopup({ mode:'edit', id:p.id, initial:p });
+  } else if(act==='del-party'){
+    if(!confirm('Party delete karein?'))return; pushUndo('Delete party'); state.parties=state.parties.filter(x=>x.id!==el.dataset.id); save(); render();
+  } else if(act==='save-party-popup'){
+    const name=val('ptName'); if(!name)return; pushUndo('Save party');
+    if(el.dataset.mode==='edit'){ const p=state.parties.find(x=>x.id===el.dataset.id); if(p) Object.assign(p,{name,phone:val('ptPhone'),gst:val('ptGst'),address:val('ptAddr'),note:val('ptNote')}); }
+    else { const p=findOrCreateParty({name,phone:val('ptPhone'),gst:val('ptGst'),address:val('ptAddr'),note:val('ptNote')}); grnDraft.partyId=p.id; grnDraft.supplier=p.name; }
+    save(); closeModal(); toast('Party saved ✅'); render();
+  } else if(act==='grn-save-item'){
+    const i=Number(el.dataset.i), r=grnDraft.rows[i]; if(!r||!r.name.trim())return; pushUndo('Save item'); const it=findOrCreateItem(r); r.code=it.code; save(); toast('Saved: '+it.name); render();
+  } else if(act==='grn-add-to-list-popup'){
+    const i=Number(el.dataset.i), r=grnDraft.rows[i]; openItemPopup({ mode:'add', target:'grn', rowIndex:i, initial:r });
+  } else if(act==='bom-add-item-popup'){
+    const i=Number(el.dataset.i), r=bomDraft.rows[i]; openItemPopup({ mode:'add', target:'bom', rowIndex:i, initial:{ name:r.itemName||'', subcat:'RM' } });
+  } else if(act==='bom-fg-popup'){
+    openItemPopup({ mode:'add', target:'bomfg', isFg:true, initial:{ name:bomDraft.fgName||'', subcat:'FG' } });
+  } else if(act==='prod-fg-popup' || act==='open-fg-popup'){
+    openItemPopup({ mode:'add', target:'prodfg', isFg:true, initial:{ name:prodDraft.fgName, code:prodDraft.fgCode, unit:prodDraft.fgUnit, subcat:'FG' } });
+  } else if(act==='open-item-popup'){
+    openItemPopup({ mode:'add', initial:{ subcat:state.stockSub==='ALL'?'RM':state.stockSub } });
+  } else if(act==='edit-item'){
+    const it=state.items.find(x=>x.id===el.dataset.id); if(!it)return; openItemPopup({ mode:'edit', initial:it });
+  } else if(act==='del-item'){
+    if(!confirm('Item delete karein?'))return; pushUndo('Delete item'); state.items=state.items.filter(x=>x.id!==el.dataset.id); save(); render();
+  } else if(act==='save-item-popup'){
+    const name=val('pmName'); if(!name)return; pushUndo('Save item');
+    const payload={ name, code:val('pmCode'), subcat:val('pmSub'), unit:val('pmUnit'), packSize:val('pmSize'), spec:val('pmSpec'), description:val('pmDesc') };
+    let it;
+    if(el.dataset.mode==='edit'){ it=state.items.find(x=>x.id===el.dataset.id); if(it) Object.assign(it,payload); }
+    else it=findOrCreateItem(payload);
+    if(el.dataset.target==='grn' && el.dataset.i!==''){ const r=grnDraft.rows[Number(el.dataset.i)]; if(r){ r.name=it.name; r.code=it.code; r.subcat=it.subcat; r.unit=it.unit; } }
+    if(el.dataset.target==='bom' && el.dataset.i!==''){ const r=bomDraft.rows[Number(el.dataset.i)]; if(r){ r.itemId=it.id; r.itemName=it.name; } }
+    if(el.dataset.target==='bomfg'){ bomDraft.fgItemId=it.id; bomDraft.fgName=it.name; }
+    if(el.dataset.target==='prodfg'){ prodDraft.fgItemId=it.id; prodDraft.fgName=it.name; prodDraft.fgCode=it.code; prodDraft.fgUnit=it.unit; }
+    if(el.dataset.target==='disp' && el.dataset.i!==''){ const r=dispDraft.rows[Number(el.dataset.i)]; if(r){ r.itemId=it.id; r.itemName=it.name; } }
+    save(); closeModal(); toast('Saved to item list ✅'); render();
+  } else if(act==='grn-add-row'){
+    const idx=grnDraft.rows.length; grnDraft.rows.push({subcat:'RM',name:'',code:'',unit:'Kg',qty:0,rate:0,batchNo:(val('grnNo')||grnDraft.no)+batchSuffix(idx),packSize:'',description:'',spec:''}); render();
+  } else if(act==='grn-del-row'){
+    grnDraft.rows.splice(Number(el.dataset.i),1); grnDraft.rows.forEach((r,i)=>r.batchNo=(val('grnNo')||grnDraft.no)+batchSuffix(i)); render();
+  } else if(act==='quick-subcat'){
+    const name=prompt('New category:'); if(!name)return; const id=name.trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8); if(id&&!state.subcats.some(s=>s.id===id)){ pushUndo('Add category'); state.subcats.push({id,label:name.trim()}); save(); } render();
+  } else if(act==='save-grn'){
+    const no=val('grnNo')||grnDraft.no, date=val('grnDate')||today(), supplier=val('grnSupplier');
+    let partyId=grnDraft.partyId; if(supplier&&!partyId){ const p=findOrCreateParty({name:supplier}); partyId=p?.id||''; }
+    const valid=grnDraft.rows.filter(r=>r.name.trim()&&num(r.qty)>0); if(!valid.length){toast('Item aur qty daalein');return;}
+    pushUndo('Save GRN '+no); let total=0;
+    const savedItems=valid.map(r=>{ const it=findOrCreateItem(r); const qty=num(r.qty),rate=num(r.rate); total+=qty*rate; state.ledger.push({id:uid(),itemId:it.id,type:'IN',qty,price:rate,batchNo:r.batchNo||no,date,note:`GRN ${no}`}); return {itemId:it.id,name:it.name,subcat:it.subcat,batchNo:r.batchNo||no,qty,rate}; });
+    state.grns.push({id:uid(),no,date,partyId,supplier,items:savedItems,total}); state.settings.grnNext=(parseInt(state.settings.grnNext,10)||1)+1;
+    save(); grnDraft={no:'',date:'',partyId:'',supplier:'',rows:[{subcat:'RM',name:'',code:'',unit:'Kg',qty:0,rate:0,batchNo:'',packSize:'',description:'',spec:''}]}; toast('GRN saved ✅'); render();
+  } else if(act==='del-grn'){
+    if(!confirm('GRN delete karein?'))return; pushUndo('Delete GRN'); const g=state.grns.find(x=>x.id===el.dataset.id); state.grns=state.grns.filter(x=>x.id!==el.dataset.id); if(g) state.ledger=state.ledger.filter(e=>e.note!==`GRN ${g.no}`); save(); render();
+  } else if(act==='edit-grn'){
+    const g=state.grns.find(x=>x.id===el.dataset.id); if(!g){ toast('GRN nahi mila'); return; }
+    const rowsHtml = (g.items||[]).map((it,idx)=>`<tr>
+      <td><b>${esc(it.name||'')}</b></td>
+      <td><input data-eg-row="${idx}" data-f="batchNo" class="mono" value="${esc(it.batchNo||'')}" style="width:120px"></td>
+      <td><input data-eg-row="${idx}" data-f="qty" type="number" step="any" value="${it.qty}" style="width:85px"></td>
+      <td><input data-eg-row="${idx}" data-f="rate" type="number" step="any" value="${it.rate}" style="width:90px"></td>
+    </tr>`).join('');
+    openModal(`<h3>Edit GRN ${esc(g.no)}</h3>
+      <div class="grid2">
+        <div class="field"><label>Date</label><input id="egDate" type="date" value="${esc(g.date)}"></div>
+        <div class="field"><label>Supplier / Party</label><input id="egSup" value="${esc(g.supplier||partyName(g.partyId)||'')}"></div>
+      </div>
+      <div class="table-wrap" style="margin:10px 0"><table><thead><tr><th>Item</th><th>Batch</th><th>Qty</th><th>Rate</th></tr></thead><tbody id="egItemsTbody">${rowsHtml}</tbody></table></div>
+      <div class="btn-row"><button class="btn primary" data-act="confirm-edit-grn" data-id="${g.id}">Save &amp; Update Stock</button><button class="btn" data-act="close-modal">Cancel</button></div>`);
+  } else if(act==='confirm-edit-grn'){
+    const g=state.grns.find(x=>x.id===el.dataset.id); if(!g)return;
+    pushUndo('Edit GRN '+g.no);
+    g.date=val('egDate')||g.date;
+    g.supplier=val('egSup');
+    if(g.supplier){ const p=findOrCreateParty({name:g.supplier}); g.partyId=p?.id||g.partyId||''; }
+    const trs = Array.from(document.querySelectorAll('#egItemsTbody tr'));
+    let total = 0;
+    trs.forEach((tr,idx)=>{
+      const it = (g.items||[])[idx];
+      if(!it) return;
+      const batchNo = (tr.querySelector('[data-f="batchNo"]')?.value ?? it.batchNo ?? '').trim();
+      const qty = Math.max(0, num(tr.querySelector('[data-f="qty"]')?.value ?? it.qty));
+      const rate = Math.max(0, num(tr.querySelector('[data-f="rate"]')?.value ?? it.rate));
+      it.batchNo = batchNo;
+      it.qty = qty;
+      it.rate = rate;
+      total += qty * rate;
+    });
+    g.total = total;
+    state.ledger = state.ledger.filter(e=>e.note!==`GRN ${g.no}`);
+    (g.items||[]).forEach(it=>{
+      if(it.itemId && num(it.qty)>0){
+        state.ledger.push({id:uid(),itemId:it.itemId,type:'IN',qty:num(it.qty),price:num(it.rate),batchNo:it.batchNo||g.no,date:g.date,note:`GRN ${g.no}`});
+      }
+    });
+    save(); closeModal(); toast('GRN & stock updated ✅'); render();
+  } else if(act==='bom-add-row'){ bomDraft.rows.push({itemId:'',itemName:'',qtyPerBase:0}); render(); }
+  else if(act==='bom-del-row'){ bomDraft.rows.splice(Number(el.dataset.i),1); render(); }
+  else if(act==='save-bom'){
+    const fgName=val('bomFgName')||bomDraft.fgName;
+    if(!fgName){ toast('FG Product daalein'); return; }
+    const fgItem=findOrCreateItem({name:fgName,subcat:'FG',unit:'Kg'});
+    const baseQty=Math.max(0.0001, num(val('bomBaseQty'))||num(bomDraft.baseQty)||100);
+    const rows=(bomDraft.rows||[]).filter(r=>(r.itemId||r.itemName)&&num(r.qtyPerBase)>0).map(r=>{
+      let it=state.items.find(x=>x.id===r.itemId || (r.itemName && x.name.toLowerCase()===r.itemName.trim().toLowerCase()));
+      if(!it) it=findOrCreateItem({name:r.itemName,subcat:'RM',unit:'Kg'});
+      return { itemId:it.id, itemName:it.name, qtyPerBase:num(r.qtyPerBase) };
+    });
+    if(!rows.length){ toast('Kam se kam 1 material qty daalein'); return; }
+    pushUndo('Save Product BOM');
+    if(bomDraft.editId){ const b=state.boms.find(x=>x.id===bomDraft.editId); if(b) Object.assign(b,{fgItemId:fgItem.id,fgName:fgItem.name,name:val('bomName')||bomDraft.name||'Standard Formulation',baseQty,rows}); }
+    else state.boms.push({id:uid(),fgItemId:fgItem.id,fgName:fgItem.name,name:val('bomName')||bomDraft.name||'Standard Formulation',baseQty,rows});
+    bomDraft={editId:'',fgItemId:'',fgName:'',name:'',baseQty:num(state.tabConfig.production?.defaultBomBaseQty)||100,rows:[{itemId:'',itemName:'',qtyPerBase:0}]};
+    save(); toast('Product Formulation saved ✅'); render();
+  } else if(act==='edit-bom'){
+    const b=state.boms.find(x=>x.id===el.dataset.id); if(!b)return;
+    bomDraft={editId:b.id,fgItemId:b.fgItemId,fgName:b.fgName,name:b.name,baseQty:b.baseQty||100,rows:JSON.parse(JSON.stringify(b.rows||[]))};
+    state.view='production'; state.prodSub='bom'; render();
+  } else if(act==='cancel-edit-bom'){ bomDraft={editId:'',fgItemId:'',fgName:'',name:'',baseQty:100,rows:[{itemId:'',itemName:'',qtyPerBase:0}]}; render(); }
+  else if(act==='del-bom'){ if(!confirm('BOM delete karein?'))return; pushUndo('Delete BOM'); state.boms=state.boms.filter(x=>x.id!==el.dataset.id); save(); render(); }
+  else if(act==='add-unit'){ const u=prompt('New unit:'); if(!u)return; pushUndo('Add unit'); if(!state.units.includes(u.trim())) state.units.push(u.trim()); prodDraft.fgUnit=u.trim(); save(); render(); }
+  else if(act==='prod-add-extra'){ prodDraft.extraConsumes.push({itemId:'',batchNo:'',qty:0}); render(); }
+  else if(act==='prod-del-extra'){ prodDraft.extraConsumes.splice(Number(el.dataset.i),1); render(); }
+  else if(act==='save-prod'){
+    const date=val('prodDate')||today(), fgName=val('prodFgName')||prodDraft.fgName, no=val('prodNo')||prodDraft.no, fgQty=num(val('prodFgQty')), fgUnit=val('prodFgUnit')||'Kg';
+    if(!fgName||fgQty<=0){ toast('FG aur qty zaroori hai'); return; }
+    const allCons=[];
+    if(prodDraft.useBom) (prodDraft.bomRows||[]).forEach(r=>{ if(r.itemId&&num(r.qty)>0) allCons.push(r); });
+    (prodDraft.extraConsumes||[]).forEach(r=>{ if(r.itemId&&num(r.qty)>0) allCons.push(r); });
+    for(const c of allCons){ const st=itemStock(c.itemId); const avail=c.batchNo?(st.batches.find(b=>b.batchNo===c.batchNo)?.balance||0):st.qty; if(num(c.qty)>avail){ toast('Insufficient stock'); return; } }
+    pushUndo('Save Production '+no); let totalCost=0; const consumedList=[];
+    for(const c of allCons){ const it=state.items.find(x=>x.id===c.itemId); const st=itemStock(c.itemId); const bObj=c.batchNo?st.batches.find(b=>b.batchNo===c.batchNo):null; const rateRef=bObj?bObj.price:(st.qty>0?st.value/st.qty:0); totalCost+=num(c.qty)*rateRef; state.ledger.push({id:uid(),itemId:c.itemId,type:'OUT',qty:num(c.qty),price:0,batchNo:c.batchNo||'',date,note:`Prod ${no} -> ${fgName}`}); consumedList.push({itemId:c.itemId,name:it?.name||'',batchNo:c.batchNo||'FIFO',qty:num(c.qty)}); }
+    const fgItem=findOrCreateItem({name:fgName,code:val('prodFgCode'),subcat:'FG',unit:fgUnit});
+    state.ledger.push({id:uid(),itemId:fgItem.id,type:'IN',qty:fgQty,price:fgQty>0?totalCost/fgQty:0,batchNo:no,date,note:`Production ${no}`});
+    state.productions.push({id:uid(),no,date,fgItemId:fgItem.id,fgName,fgQty,fgUnit,bomId:prodDraft.useBom?prodDraft.selectedBomId:'',lockedAt:Date.now(),consumes:consumedList});
+    state.settings.prodNext=(parseInt(state.settings.prodNext,10)||1)+1;
+    save(); prodDraft={no:'',date:'',fgItemId:'',fgName:'',fgCode:'',fgUnit:'Kg',fgQty:100,fgRate:0,autoCost:true,manualBatch:false,useBom:true,selectedBomId:'',bomRows:[],extraConsumes:[{itemId:'',batchNo:'',qty:0}]}; toast('Production saved ✅'); render();
+  } else if(act==='del-prod'){
+    if(!confirm('Production delete karein?'))return; pushUndo('Delete Production'); const p=state.productions.find(x=>x.id===el.dataset.id); state.productions=state.productions.filter(x=>x.id!==el.dataset.id); if(p) state.ledger=state.ledger.filter(e=>e.note!==`Production ${p.no}` && e.note!==`Prod ${p.no} -> ${p.fgName}`); save(); render();
+  } else if(act==='edit-prod'){
+    const p=state.productions.find(x=>x.id===el.dataset.id); if(!p)return; openModal(`<h3>Edit Production ${esc(p.no)}</h3><div class="field"><label>Date</label><input id="epDate" type="date" value="${esc(p.date)}"></div><div class="field"><label>FG Qty</label><input id="epQty" type="number" step="any" value="${p.fgQty}"></div><div class="btn-row"><button class="btn primary" data-act="confirm-edit-prod" data-id="${p.id}">Save</button><button class="btn" data-act="close-modal">Cancel</button></div>`);
+  } else if(act==='confirm-edit-prod'){
+    const p=state.productions.find(x=>x.id===el.dataset.id); if(!p)return; pushUndo('Edit Production'); p.date=val('epDate')||p.date; p.fgQty=num(val('epQty'))||p.fgQty; save(); closeModal(); render();
+  } else if(act==='edit-ledger'){
+    const e=state.ledger.find(x=>x.id===el.dataset.id); if(!e)return; openModal(`<h3>Edit Ledger Entry</h3><div class="field"><label>Qty</label><input id="elQty" type="number" step="any" value="${e.qty}"></div><div class="field"><label>Rate</label><input id="elPrice" type="number" step="any" value="${e.price}"></div><div class="field"><label>Note</label><input id="elNote" value="${esc(e.note||'')}"></div><div class="btn-row"><button class="btn primary" data-act="confirm-edit-ledger" data-id="${e.id}">Save</button><button class="btn" data-act="close-modal">Cancel</button></div>`);
+  } else if(act==='confirm-edit-ledger'){
+    const e=state.ledger.find(x=>x.id===el.dataset.id); if(!e)return; pushUndo('Edit Ledger'); e.qty=num(val('elQty')); e.price=num(val('elPrice')); e.note=val('elNote'); save(); closeModal(); render();
+  } else if(act==='del-ledger'){
+    if(!confirm('Ledger entry delete karein?'))return; pushUndo('Delete Ledger'); state.ledger=state.ledger.filter(x=>x.id!==el.dataset.id); save(); render();
+  } else if(act==='save-sync'){
+    state.sync.provider=val('syncProvider')||'off'; state.sync.roomId=val('syncRoom')||'hm-agro-main'; state.sync.pollSec=Math.max(3,parseInt(val('syncPoll'),10)||6); state.sync.firebaseUrl=val('syncFirebaseUrl')||DEFAULT_FIREBASE_URL; state.sync.netlifyEndpoint=val('syncNetlifyEndpoint')||'/.netlify/functions/stock-sync';
+    save(false); startPolling(); toast('Sync saved ✅'); render(); pullFromCloud(false);
+  } else if(act==='save-company'){
+    pushUndo('Company'); const c=val('setCompany'); if(c)state.company=c; const f=$('setLogo')?.files?.[0]; if(f){const r=new FileReader();r.onload=ev=>{state.logo=ev.target.result;save();render();};r.readAsDataURL(f);}else{save();render();}
+  } else if(act==='backup-json'){
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([localStorage.getItem(KEY)||'{}'],{type:'application/json'})); a.download='hm_agro_backup.json'; a.click();
+
+  } else if(act==='disp-add-row'){
+    dispDraft.rows.push({itemId:'',itemName:'',batchNo:'',qty:0,rate:0}); render();
+  } else if(act==='disp-del-row'){
+    dispDraft.rows.splice(Number(el.dataset.i),1); render();
+  } else if(act==='disp-add-item-popup'){
+    const i=Number(el.dataset.i), r=dispDraft.rows[i]; openItemPopup({ mode:'add', target:'disp', rowIndex:i, initial:{ name:r?.itemName||'', subcat:'FG' } });
+  } else if(act==='disp-party-popup'){
+    openPartyPopup({ mode:'add', initial:{ name: val('dispCustomer') } });
+  } else if(act==='save-dispatch'){
+    const no = val('dispNo')||dispDraft.no, date = val('dispDate')||today(), customer = val('dispCustomer')||dispDraft.customer, vehicleNo = val('dispVehicle')||dispDraft.vehicleNo, note = val('dispNote')||dispDraft.note;
+    let partyId = dispDraft.partyId;
+    if(customer){ const p = findOrCreateParty({ name:customer }); partyId = p?.id || ''; }
+    const valid = dispDraft.rows.filter(r => (r.itemId || r.itemName) && num(r.qty) > 0);
+    if(!valid.length){ toast('Kam se kam 1 item aur qty daalein'); return; }
+    const resolved = [];
+    for(const r of valid){
+      const it = state.items.find(x => x.id===r.itemId || (r.itemName && x.name.toLowerCase()===r.itemName.trim().toLowerCase()));
+      if(!it){ toast('Item list me nahi mila: ' + r.itemName); return; }
+      const st = itemStock(it.id);
+      const avail = r.batchNo ? (st.batches.find(b=>b.batchNo===r.batchNo)?.balance || 0) : st.qty;
+      if(num(r.qty) > avail){ toast('Insufficient stock for ' + it.name); return; }
+      resolved.push({ itemId:it.id, name:it.name, batchNo:r.batchNo||'', qty:num(r.qty), rate:num(r.rate) });
     }
+    pushUndo('Save Dispatch '+no);
+    let total = 0;
+    resolved.forEach(x=>{
+      total += x.qty * x.rate;
+      state.ledger.push({ id:uid(), itemId:x.itemId, type:'OUT', qty:x.qty, price:x.rate, batchNo:x.batchNo, date, note:`Dispatch ${no} -> ${customer||'Party'}` });
+    });
+    state.dispatches.push({ id:uid(), no, date, partyId, customer, vehicleNo, note, items:resolved, total });
+    save();
+    dispDraft = { no:'', date:'', partyId:'', customer:'', vehicleNo:'', note:'', rows:[{ itemId:'', itemName:'', batchNo:'', qty:0, rate:0 }] };
+    toast('Dispatch saved & stock deducted ✅'); render();
+  } else if(act==='edit-dispatch'){
+    const d = (state.dispatches||[]).find(x=>x.id===el.dataset.id); if(!d) return;
+    openModal(`<h3>Edit Dispatch ${esc(d.no)}</h3>
+      <div class="grid2">
+        <div class="field"><label>Date</label><input id="edDate" type="date" value="${esc(d.date)}"></div>
+        <div class="field"><label>Vehicle No.</label><input id="edVeh" value="${esc(d.vehicleNo||'')}"></div>
+      </div>
+      <div class="field"><label>Customer / Party</label><input id="edCust" value="${esc(d.customer||partyName(d.partyId)||'')}"></div>
+      <div class="field"><label>Note</label><input id="edNote" value="${esc(d.note||'')}"></div>
+      <div class="btn-row"><button class="btn primary" data-act="confirm-edit-dispatch" data-id="${d.id}">Save</button><button class="btn" data-act="close-modal">Cancel</button></div>`);
+  } else if(act==='confirm-edit-dispatch'){
+    const d = (state.dispatches||[]).find(x=>x.id===el.dataset.id); if(!d) return;
+    pushUndo('Edit Dispatch');
+    d.date = val('edDate') || d.date;
+    d.vehicleNo = val('edVeh');
+    d.customer = val('edCust');
+    d.note = val('edNote');
+    if(d.customer){ const p = findOrCreateParty({ name:d.customer }); d.partyId = p?.id || ''; }
+    save(); closeModal(); toast('Dispatch updated ✅'); render();
+  } else if(act==='del-dispatch'){
+    if(!confirm('Dispatch delete karein? Stock wapas add ho jayega.')) return;
+    pushUndo('Delete Dispatch');
+    const d = (state.dispatches||[]).find(x=>x.id===el.dataset.id);
+    state.dispatches = (state.dispatches||[]).filter(x=>x.id!==el.dataset.id);
+    if(d) state.ledger = state.ledger.filter(e=>!(e.note && e.note.startsWith(`Dispatch ${d.no} `)));
+    save(); toast('Dispatch deleted ✅'); render();
 
-    function undoLast() {
-      if(!state.undoStack.length) return toast('No history to undo!');
-      const last = state.undoStack.pop();
-      Object.assign(state, last.snapshot);
-      save();
-      toast(`Undo: ${last.title}`);
-      render();
-    }
+  } else if(act==='reset-demo'){
+    if(!confirm('Saara data delete karein?'))return; pushUndo('Reset'); state.items=[];state.ledger=[];state.grns=[];state.productions=[];state.parties=[];state.boms=[]; save(); render();
+  }
+}
 
-    function uid() {
-      return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
-    }
+document.addEventListener('click', e=>{
+  const actEl=e.target.closest('[data-act]'); if(actEl){ handleAction(actEl.dataset.act, actEl); return; }
+  const subEl=e.target.closest('[data-sub]'); if(subEl){ state.stockSub=subEl.dataset.sub; render(); return; }
+  const listEl=e.target.closest('[data-list-tab]'); if(listEl){ state.listsTab=listEl.dataset.listTab; render(); return; }
+  const pSubEl=e.target.closest('[data-prod-sub]'); if(pSubEl){ state.prodSub=pSubEl.dataset.prodSub; render(); return; }
+  const pickEl=e.target.closest('[data-pick-item]'); if(pickEl){ const id=pickEl.dataset.pickItem, ctx=pickEl.dataset.ctx; state.selectedReportItemId=id; const box=$('searchRes_'+ctx); if(box)box.style.display='none'; if(ctx==='stock')render(); else { state.view='item:'+id; render(); } return; }
+  const navEl=e.target.closest('[data-nav]'); if(navEl){ const v=navEl.dataset.nav; if(v.startsWith('stock:')){state.view='stock';state.stockSub=v.slice(6);}else state.view=v; render(); }
+});
 
-    function today() {
-      return new Date().toISOString().split('T')[0];
-    }
+document.addEventListener('input', e=>{
 
-    function fmt(num) {
-      return Number(num).toLocaleString('en-IN', { maximumFractionDigits: 4 });
-    }
+  const sr = e.target.closest('[data-item-search]');
+  if(sr){
+    const ctx = sr.dataset.itemSearch;
+    const q = sr.value.trim().toLowerCase();
+    const box = $('searchRes_' + ctx);
+    if(!box) return;
+    const matches = state.items.filter(i => !q || i.name.toLowerCase().includes(q) || (i.code||'').toLowerCase().includes(q) || (i.subcat||'').toLowerCase().includes(q)).slice(0,12);
+    if(!matches.length){ box.style.display='none'; return; }
+    box.innerHTML = matches.map(i=>{
+      const st = itemStock(i.id);
+      return `<div class="search-item" data-pick-item="${i.id}" data-ctx="${esc(ctx)}"><div><b>${esc(i.name)}</b> <span class="code">${esc(i.code)}</span> <span class="muted">(${esc(i.subcat)})</span></div><div><b>${fmt(st.qty)}</b> ${esc(i.unit)}</div></div>`;
+    }).join('');
+    box.style.display = 'block';
+  }
+  const drRange = e.target.closest('[data-density-range]');
+  if(drRange){
+    const vk = drRange.dataset.densityRange;
+    setDensityScale(vk, Number(drRange.value)/100);
+  }
 
-    function money(num) {
-      return state.currency + fmt(num);
-    }
+  const gr=e.target.closest('[data-grn-row]'); if(gr){ grnDraft.rows[Number(gr.dataset.grnRow)][gr.dataset.f]=e.target.value; }
+  const br=e.target.closest('[data-bom-row]'); if(br){
+    const i=Number(br.dataset.bomRow), f=br.dataset.f;
+    bomDraft.rows[i][f]=e.target.value;
+    if(f==='itemName'){ const m=state.items.find(x=>x.name.toLowerCase()===e.target.value.trim().toLowerCase()); bomDraft.rows[i].itemId=m?m.id:''; }
+  }
+  const pb=e.target.closest('[data-prod-bom]'); if(pb){ prodDraft.bomRows[Number(pb.dataset.prodBom)][pb.dataset.f]=e.target.value; }
+  const pe=e.target.closest('[data-prod-extra]'); if(pe){ const idx=Number(pe.dataset.prodExtra),f=pe.dataset.f; prodDraft.extraConsumes[idx][f]=e.target.value; if(f==='itemId')prodDraft.extraConsumes[idx].batchNo=''; }
+  const dr=e.target.closest('[data-disp-row]'); if(dr){ const i=Number(dr.dataset.dispRow),f=dr.dataset.f; dispDraft.rows[i][f]=e.target.value; if(f==='itemName'){ const m=state.items.find(x=>x.name.toLowerCase()===e.target.value.trim().toLowerCase()); dispDraft.rows[i].itemId=m?m.id:''; } }
+  if(e.target.id==='grnNo'){ grnDraft.no=e.target.value; grnDraft.rows.forEach((r,i)=>r.batchNo=e.target.value+batchSuffix(i)); }
+  if(e.target.id==='grnDate') grnDraft.date=e.target.value;
+  if(e.target.id==='grnSupplier') grnDraft.supplier=e.target.value;
+  if(e.target.id==='bomFgName'){ bomDraft.fgName=e.target.value; const m=state.items.find(x=>x.subcat==='FG'&&x.name.toLowerCase()===e.target.value.trim().toLowerCase()); bomDraft.fgItemId=m?m.id:''; }
+  if(e.target.id==='bomName') bomDraft.name=e.target.value;
+  if(e.target.id==='bomBaseQty') bomDraft.baseQty=e.target.value;
+  if(e.target.id==='prodNo'){ prodDraft.no=e.target.value; prodDraft.manualBatch=true; }
+  if(e.target.id==='prodDate'){ prodDraft.date=e.target.value; if(!prodDraft.manualBatch)prodDraft.no=buildFgBatchNo(state.settings.prodPrefix,prodDraft.fgName,prodDraft.date,state.settings.prodNext,state.settings.prodPad); }
+  if(e.target.id==='prodFgName'){
+    prodDraft.fgName=e.target.value;
+    const match=state.items.find(x=>x.subcat==='FG'&&x.name.toLowerCase()===prodDraft.fgName.toLowerCase());
+    prodDraft.fgItemId=match?match.id:'';
+    if(!prodDraft.manualBatch)prodDraft.no=buildFgBatchNo(state.settings.prodPrefix,prodDraft.fgName,prodDraft.date||today(),state.settings.prodNext,state.settings.prodPad);
+    const boms=getBomsForProduct(prodDraft.fgItemId,prodDraft.fgName);
+    if(boms.length) applyBomToDraft(boms[0].id, prodDraft.fgQty);
+  }
+  if(e.target.id==='prodFgQty'){
+    prodDraft.fgQty=e.target.value;
+    if(prodDraft.useBom && prodDraft.selectedBomId){ liveRecalcBomRows(prodDraft.fgQty); renderBomRowsLiveDOM(); }
+  }
+  if(e.target.id==='prodFgCode') prodDraft.fgCode=e.target.value;
+  if(e.target.id==='prodFgUnit') prodDraft.fgUnit=e.target.value;
+});
 
-    function toast(txt) {
-      const t = document.getElementById('toast');
-      t.innerText = txt;
-      t.style.display = 'block';
-      setTimeout(() => t.style.display = 'none', 3000);
-    }
+document.addEventListener('change', e=>{
+  if(e.target.id==='editTabSelect'){ state.editTabKey=e.target.value; render(); return; }
+  if(e.target.id==='grnPartySelect'){ grnDraft.partyId=e.target.value; grnDraft.supplier=partyName(e.target.value); render(); return; }
+  if(e.target.id==='prodUseBom'){ prodDraft.useBom=e.target.checked; render(); return; }
+  if(e.target.id==='prodBomSelect'){ applyBomToDraft(e.target.value, prodDraft.fgQty); render(); return; }
+  if(e.target.id==='prodFgName'){
+    const match=state.items.find(x=>x.subcat==='FG'&&x.name.toLowerCase()===e.target.value.trim().toLowerCase());
+    if(match){ prodDraft.fgItemId=match.id; prodDraft.fgCode=match.code; prodDraft.fgUnit=match.unit; const boms=getBomsForProduct(match.id,match.name); if(boms.length) applyBomToDraft(boms[0].id, prodDraft.fgQty); }
+    render(); return;
+  }
+  if(e.target.id==='importJson' && e.target.files?.[0]){ const r=new FileReader(); r.onload=ev=>{ pushUndo('Import'); mergePayload(JSON.parse(ev.target.result),true); applyDesign(); save(); render(); }; r.readAsText(e.target.files[0]); }
+  if(e.target.closest('[data-grn-row]')||e.target.closest('[data-bom-row]')||e.target.closest('[data-prod-extra]')||e.target.closest('[data-disp-row]')) render();
+  if(['repType','repSub','repItem','repPages'].includes(e.target.id)) buildReportTable();
+});
 
-    function itemStock(itemId) {
-      let qty = 0;
-      let batches = {};
-      state.ledger.forEach(row => {
-        if(row.itemId === itemId) {
-          const q = Number(row.qty) || 0;
-          if(row.type === 'IN') {
-            qty += q;
-            const b = (row.batchNo || 'GENERAL') + ' @ ' + (row.price || 0);
-            batches[b] = (batches[b] || 0) + q;
-          } else if(row.type === 'OUT') {
-            qty -= q;
-            const b = (row.batchNo || 'GENERAL') + ' @ ' + (row.price || 0);
-            batches[b] = (batches[b] || 0) - q;
-          }
-        }
-      });
-      let val = 0;
-      let batchList = [];
-      Object.keys(batches).forEach(k => {
-        val += batches[k] * Number(k.split(' @ ')[1]);
-        batchList.push({ batchNo: k.split(' @ ')[0], balance: batches[k] });
-      });
-      return { qty: Math.max(0, qty), value: val, batches: batchList };
-    }
+document.addEventListener('keydown', e=>{ if(e.key==='Enter'&&e.target.id==='loginPass') handleAction('login'); });
 
-    function partyName(id) {
-      const p = state.parties.find(x => x.id === id);
-      return p ? p.name : '';
-    }
-
-    function getPageText(viewKey, defTitle, defSub) {
-      const custom = (state.pageText && state.pageText[viewKey]) || {};
-      return {
-        title: custom.title || defTitle,
-        subtitle: custom.subtitle !== undefined ? custom.subtitle : (defSub || '')
-      };
-    }
-
-    function getZoom(viewKey) { return Number(state.zoomByTab?.[viewKey] ?? 1) || 1; }
-    function getDensityScale(viewKey) { return Number(state.densityScaleByTab?.[viewKey] ?? 1) || 1; }
-    function setZoom(viewKey, valNum) {
-      if(!state.zoomByTab) state.zoomByTab = {};
-      state.zoomByTab[viewKey] = Math.max(0.65, Math.min(1.4, Number(valNum.toFixed(2))));
-      save(); render();
-    }
-    function setDensityScale(viewKey, valNum) {
-      if(!state.densityScaleByTab) state.densityScaleByTab = {};
-      state.densityScaleByTab[viewKey] = Math.max(0.7, Math.min(1.25, Number(valNum.toFixed(2))));
-      save(); render();
-    }
-
-    function applyDensityStyleToContainer(viewKey) {
-      const sc = getDensityScale(viewKey);
-      const el = document.getElementById('stageScale');
-      if(!el) return;
-      const padY = Math.max(2, Math.round(9 * sc));
-      const padX = Math.max(4, Math.round(9 * sc));
-      const fs = Math.max(10, Math.round((Number(state.design?.fontSize)||14) * sc));
-      el.style.setProperty('--cell-py', padY + 'px');
-      el.style.setProperty('--cell-px', padX + 'px');
-      el.style.setProperty('--table-fs', fs + 'px');
-    }
-
-    function pageControlsHTML(viewKey) {
-      const z = Math.round(getZoom(viewKey)*100);
-      const d = Math.round(getDensityScale(viewKey)*100);
-      return `<div class="toolbar-mini no-print">
-        <span class="zoom-pill" title="Page Zoom">
-          🔍 <button type="button" data-act="zoom-dec" data-vk="${viewKey}">−</button>
-          <span>${z}%</span>
-          <button type="button" data-act="zoom-inc" data-vk="${viewKey}">+</button>
-          <button type="button" data-act="zoom-reset" data-vk="${viewKey}">↺</button>
-        </span>
-        <span class="zoom-pill" title="Compact / Spacing Scale">
-          📐 <input type="range" min="70" max="125" step="5" value="${d}" data-density-range="${viewKey}" style="width:68px;padding:0;height:14px">
-          <span>${d}%</span>
-        </span>
-        <button type="button" class="btn sm" data-act="open-page-text" data-vk="${viewKey}">✏️ Edit Page Text</button>
-      </div>`;
-    }
-
-    function itemSearchBarHTML(context) {
-      return `<div class="search-box">
-        <input id="itemSearch_${context}" data-item-search="${context}" placeholder="🔍 Search & select item (Name / Code / Category)..." autocomplete="off">
-        <div class="search-results" id="searchRes_${context}" style="display:none"></div>
-      </div>`;
-    }
-
-    function applyBomToDraft(bomId, producedQty) {
-      const bom = state.boms.find(b => b.id === bomId);
-      if(!bom) return;
-      const baseQty = Number(bom.baseQty) || 100;
-      const produced = Number(producedQty) || 0;
-      const factor = produced / baseQty;
-      const batchMap = new Map((prodDraft.bomRows||[]).map(r => [r.itemId, r.batchNo || '']));
-      prodDraft.bomRows = (bom.rows || []).map(r => {
-        const it = state.items.find(x => x.id === r.itemId);
-        const qtyPerBase = Number(r.qtyPerBase);
-        return {
-          itemId: r.itemId,
-          itemName: it ? it.name : r.itemName,
-          baseQty,
-          qtyPerBase,
-          batchNo: batchMap.get(r.itemId) || '',
-          qty: Number((qtyPerBase * factor).toFixed(2))
-        };
-      });
-    }
-
-    function renderBomRowsLiveDOM() {
-      const tbody = document.getElementById('prodBomTbody');
-      if(!tbody) return;
-      tbody.innerHTML = (prodDraft.bomRows || []).map((r,i)=>{
-        const it = state.items.find(x=>x.id===r.itemId);
-        const st = it ? itemStock(it.id) : { qty:0, batches:[] };
-        const activeBatches = st.batches.filter(b => b.balance > 0);
-        return `<tr>
-          <td><b>${it?`[${it.subcat}] ${it.name}`:(r.itemName||'Item')}</b> <span class="code">${r.qtyPerBase} / ${r.baseQty||100}</span></td>
-          <td><select data-prod-bom="${i}" data-f="batchNo"><option value="">FIFO (Auto)</option>${activeBatches.map(b=>`<option value="${b.batchNo}" ${b.batchNo===r.batchNo?'selected':''}>${b.batchNo} (${fmt(b.balance)})</option>`).join('')}</select></td>
-          <td><input type="number" step="any" data-prod-bom="${i}" data-f="qty" value="${r.qty||''}" placeholder="0"></td>
-          <td class="muted">${it?`<b>${fmt(st.qty)}</b> ${it.unit}`:'—'}</td>
-        </tr>`;
-      }).join('');
-    }
-
-    // Modal
-    function openModal(content) {
-      const m = document.getElementById('modal');
-      m.innerHTML = `<div class="modal">${content}</div>`;
-      m.style.display = 'flex';
-    }
-
-    function closeModal() {
-      document.getElementById('modal').style.display = 'none';
-      document.getElementById('modal').innerHTML = '';
-    }
-
-    // Router
-    function nav(view) {
-      state.view = view;
-      render();
-    }
-
-    function render() {
-      const root = document.getElementById('root');
-      root.innerHTML = '';
-
-      // Header
-      const header = document.createElement('header');
-      header.style.cssText = 'display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--line); padding-bottom: 12px; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;';
-
-      const left = document.createElement('div');
-      const company = document.createElement('h1');
-      company.innerText = state.company;
-      company.style.cssText = 'font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px;';
-      left.appendChild(company);
-
-      const sub = document.createElement('p');
-      sub.innerText = 'Inventory & Stock Management';
-      sub.className = 'muted';
-      left.appendChild(sub);
-      header.appendChild(left);
-
-      const navContainer = document.createElement('nav');
-     
+function render(){
+  $('root').innerHTML = state.loggedIn ? appHTML() : loginHTML();
+  if(state.loggedIn){ applyDensityStyleToContainer(state.view); if(state.view==='reports') buildReportTable(); }
+}
+load(); render(); startPolling(); pullFromCloud(false);
+})();
+</script>
+</body>
+</html>
