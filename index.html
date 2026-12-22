@@ -1360,9 +1360,47 @@ function handleAction(act, el){
   } else if(act==='del-grn'){
     if(!confirm('GRN delete karein?'))return; pushUndo('Delete GRN'); const g=state.grns.find(x=>x.id===el.dataset.id); state.grns=state.grns.filter(x=>x.id!==el.dataset.id); if(g) state.ledger=state.ledger.filter(e=>e.note!==`GRN ${g.no}`); save(); render();
   } else if(act==='edit-grn'){
-    const g=state.grns.find(x=>x.id===el.dataset.id); if(!g)return; openModal(`<h3>Edit GRN ${esc(g.no)}</h3><div class="field"><label>Date</label><input id="egDate" type="date" value="${esc(g.date)}"></div><div class="field"><label>Supplier Note</label><input id="egSup" value="${esc(g.supplier||'')}"></div><div class="btn-row"><button class="btn primary" data-act="confirm-edit-grn" data-id="${g.id}">Save</button><button class="btn" data-act="close-modal">Cancel</button></div>`);
+    const g=state.grns.find(x=>x.id===el.dataset.id); if(!g){ toast('GRN nahi mila'); return; }
+    const rowsHtml = (g.items||[]).map((it,idx)=>`<tr>
+      <td><b>${esc(it.name||'')}</b></td>
+      <td><input data-eg-row="${idx}" data-f="batchNo" class="mono" value="${esc(it.batchNo||'')}" style="width:120px"></td>
+      <td><input data-eg-row="${idx}" data-f="qty" type="number" step="any" value="${it.qty}" style="width:85px"></td>
+      <td><input data-eg-row="${idx}" data-f="rate" type="number" step="any" value="${it.rate}" style="width:90px"></td>
+    </tr>`).join('');
+    openModal(`<h3>Edit GRN ${esc(g.no)}</h3>
+      <div class="grid2">
+        <div class="field"><label>Date</label><input id="egDate" type="date" value="${esc(g.date)}"></div>
+        <div class="field"><label>Supplier / Party</label><input id="egSup" value="${esc(g.supplier||partyName(g.partyId)||'')}"></div>
+      </div>
+      <div class="table-wrap" style="margin:10px 0"><table><thead><tr><th>Item</th><th>Batch</th><th>Qty</th><th>Rate</th></tr></thead><tbody id="egItemsTbody">${rowsHtml}</tbody></table></div>
+      <div class="btn-row"><button class="btn primary" data-act="confirm-edit-grn" data-id="${g.id}">Save &amp; Update Stock</button><button class="btn" data-act="close-modal">Cancel</button></div>`);
   } else if(act==='confirm-edit-grn'){
-    const g=state.grns.find(x=>x.id===el.dataset.id); if(!g)return; pushUndo('Edit GRN'); g.date=val('egDate')||g.date; g.supplier=val('egSup'); save(); closeModal(); render();
+    const g=state.grns.find(x=>x.id===el.dataset.id); if(!g)return;
+    pushUndo('Edit GRN '+g.no);
+    g.date=val('egDate')||g.date;
+    g.supplier=val('egSup');
+    if(g.supplier){ const p=findOrCreateParty({name:g.supplier}); g.partyId=p?.id||g.partyId||''; }
+    const trs = Array.from(document.querySelectorAll('#egItemsTbody tr'));
+    let total = 0;
+    trs.forEach((tr,idx)=>{
+      const it = (g.items||[])[idx];
+      if(!it) return;
+      const batchNo = (tr.querySelector('[data-f="batchNo"]')?.value ?? it.batchNo ?? '').trim();
+      const qty = Math.max(0, num(tr.querySelector('[data-f="qty"]')?.value ?? it.qty));
+      const rate = Math.max(0, num(tr.querySelector('[data-f="rate"]')?.value ?? it.rate));
+      it.batchNo = batchNo;
+      it.qty = qty;
+      it.rate = rate;
+      total += qty * rate;
+    });
+    g.total = total;
+    state.ledger = state.ledger.filter(e=>e.note!==`GRN ${g.no}`);
+    (g.items||[]).forEach(it=>{
+      if(it.itemId && num(it.qty)>0){
+        state.ledger.push({id:uid(),itemId:it.itemId,type:'IN',qty:num(it.qty),price:num(it.rate),batchNo:it.batchNo||g.no,date:g.date,note:`GRN ${g.no}`});
+      }
+    });
+    save(); closeModal(); toast('GRN & stock updated ✅'); render();
   } else if(act==='bom-add-row'){ bomDraft.rows.push({itemId:'',itemName:'',qtyPerBase:0}); render(); }
   else if(act==='bom-del-row'){ bomDraft.rows.splice(Number(el.dataset.i),1); render(); }
   else if(act==='save-bom'){
