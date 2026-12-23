@@ -1396,7 +1396,7 @@ function handleAction(act, el){
       const itemObj = it.itemId ? state.items.find(x=>x.id===it.itemId) : null;
       const displayName = it.name || itemObj?.name || it.code || itemObj?.code || 'Item';
       return `<tr data-eg-idx="${idx}" data-eg-new="0">
-      <td><b>${esc(displayName)}</b></td>
+      <td><input list="itemNamesList" data-f="name" value="${esc(displayName)}" placeholder="Item name" style="min-width:140px"></td>
       <td><input data-f="batchNo" class="mono" value="${esc(it.batchNo||'')}" style="width:120px"></td>
       <td><input data-f="qty" type="number" step="any" value="${it.qty}" style="width:85px"></td>
       <td><input data-f="rate" type="number" step="any" value="${it.rate}" style="width:90px"></td>
@@ -1452,9 +1452,16 @@ function handleAction(act, el){
       const origIdx = Number(tr.dataset.egIdx);
       const it = (g.items||[])[origIdx];
       if(!it) return;
+      const newName = (tr.querySelector('[data-f="name"]')?.value || '').trim();
       const batchNo = (tr.querySelector('[data-f="batchNo"]')?.value ?? it.batchNo ?? '').trim();
       const qty = Math.max(0, num(tr.querySelector('[data-f="qty"]')?.value ?? it.qty));
       const rate = Math.max(0, num(tr.querySelector('[data-f="rate"]')?.value ?? it.rate));
+      if(newName && newName !== it.name){
+        const resolved = findOrCreateItem({ name:newName, subcat:it.subcat||'RM', unit:it.unit||'Kg' });
+        it.itemId = resolved.id;
+        it.name = resolved.name;
+        it.subcat = resolved.subcat;
+      }
       it.batchNo = batchNo;
       it.qty = qty;
       it.rate = rate;
