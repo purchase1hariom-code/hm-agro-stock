@@ -1053,7 +1053,7 @@ function stockHTML(){
       <button class="btn sm" data-act="clear-selected-item">✕</button>
     </div>
   </div>` : '';
-  return `<div class="page-head"><div><h2>${esc(pt.title)}</h2><p class="muted">${esc(pt.subtitle)}</p></div><div class="btn-row">${itemSearchBarHTML('stock')}${pageControlsHTML('stock')}${undoBtnHTML()}${state.role==='admin'?`<button class="btn primary" data-act="open-item-popup">+ Add Item</button>`:''}</div></div>
+  return `<div class="page-head"><div><h2>${esc(pt.title)}</h2><p class="muted">${esc(pt.subtitle)}</p></div><div class="btn-row">${itemSearchBarHTML('stock')}${pageControlsHTML('stock')}${undoBtnHTML()}${['admin','superadmin'].includes(state.role)?`<button class="btn primary" data-act="open-item-popup">+ Add Item</button>`:''}</div></div>
     ${selCard}
     <div class="subtabs">${tabs}</div><div class="card"><div class="table-wrap"><table><thead><tr><th>Code</th><th>Item</th><th>Cat</th><th>Unit</th><th class="ta-r">Balance</th>${cfg.showValue?'<th class="ta-r">Value</th>':''}<th>Actions</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
@@ -1922,7 +1922,7 @@ function handleAction(act, el){
   if(act==='export-pdf'){ buildReportTable(); window.print(); return; }
   if(act==='view-grn'){ const g=state.grns.find(x=>x.id===el.dataset.id); if(!g)return; openModal(`<h3>GRN ${esc(g.no)}</h3><p class="muted">${esc(g.date)} · ${esc(partyName(g.partyId)||g.supplier||'')}</p><div class="table-wrap" style="margin:10px 0"><table><thead><tr><th>Item</th><th>Batch</th><th>Qty</th><th>Rate</th></tr></thead><tbody>${g.items.map(x=>`<tr><td>${esc(x.name)}</td><td class="mono">${esc(x.batchNo)}</td><td>${fmt(x.qty)}</td><td>${money(x.rate)}</td></tr>`).join('')}</tbody></table></div><button class="btn" data-act="close-modal">Close</button>`); return; }
 
-  if(state.role!=='admin'){ toast('Admin login required'); return; }
+  if(!['admin','superadmin'].includes(state.role)){ toast('Admin access required'); return; }
 
   if(act==='save-tab-config'){
     const tk = state.editTabKey;
