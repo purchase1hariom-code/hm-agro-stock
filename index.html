@@ -24,7 +24,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
 .brand{font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px}
 .brand img{width:28px;height:28px;object-fit:contain;border-radius:7px}
 .role-badge{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase}
-.role-badge.admin{background:#dcfce7;color:#15803d}.role-badge.viewer{background:#e0e7ff;color:#4338ca}
+.role-badge.admin{background:#dcfce7;color:#15803d}.role-badge.viewer{background:#e0e7ff;color:#4338ca}.role-badge.editor{background:#fef3c7;color:#92400e}.role-badge.superadmin{background:#dcfce7;color:#166534}
 .sync-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:#f1f5f9;border:1px solid var(--line)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}.dot.busy{background:var(--warn)}.dot.err{background:var(--danger)}
 .tabs{display:flex;gap:6px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:0;z-index:20}
@@ -172,8 +172,9 @@ const DEFAULT_DESIGN = {
 };
 
 let state = {
-  loggedIn:false, role:null, view:'home', stockSub:'ALL', listsTab:'parties', prodSub:'entry', editTabKey:'home',
+  loggedIn:false, role:null, currentUser:null, view:'home', stockSub:'ALL', listsTab:'parties', prodSub:'entry', editTabKey:'home',
   company:'HM Agro', logo:'', updatedAt:0,
+  accounts:[{id:'super-ravinder',username:'ravinder',password:'41290393',role:'superadmin',active:true}],
   settings:{
     adminPass:'4129', viewerPass:'9493',
     grnPrefix:'HM67-', grnNext:1, grnPad:3,
@@ -280,7 +281,7 @@ function setSyncUI(mode, text){
 }
 function snapshotData(){
   return JSON.stringify({
-    company:state.company, logo:state.logo, updatedAt:state.updatedAt || 0,
+    company:state.company, logo:state.logo, updatedAt:state.updatedAt || 0, accounts:state.accounts,
     settings:state.settings, tabConfig:state.tabConfig, design:state.design, sync:state.sync,
     units:state.units, subcats:state.subcats,
     parties:state.parties, items:state.items, boms:state.boms,
@@ -322,6 +323,7 @@ function mergeArrayById(target, incoming, matchFn){
 function mergePayload(d, replaceSync = false){
   if(!d || typeof d !== 'object') return;
   if(d.company) state.company = d.company;
+  if(Array.isArray(d.accounts)) state.accounts = d.accounts;
   if(d.logo) state.logo = d.logo;
   if(d.settings) state.settings = Object.assign({}, state.settings, d.settings);
   if(d.tabConfig){
@@ -367,6 +369,7 @@ function load(){
       foundAny = true;
     }catch(_){}
   }
+  if(!Array.isArray(state.accounts)||!state.accounts.length) state.accounts=[{id:'super-ravinder',username:'ravinder',password:'41290393',role:'superadmin',active:true}];
   applyDesign();
   if(foundAny) save(false);
 }
@@ -374,7 +377,7 @@ function load(){
 /* ---------------- CLOUD SYNC ---------------- */
 function getCloudPayload(){
   return {
-    company:state.company, logo:state.logo, updatedAt:state.updatedAt || Date.now(),
+    company:state.company, logo:state.logo, updatedAt:state.updatedAt || Date.now(), accounts:state.accounts,
     settings:state.settings, tabConfig:state.tabConfig, design:state.design,
     units:state.units, subcats:state.subcats,
     parties:state.parties, items:state.items, boms:state.boms,
@@ -740,7 +743,8 @@ function loginHTML(){
     <h1>${esc(state.company)}</h1>
     <p class="muted" style="font-size:12.5px">Product BOM · GRN · Production · Custom Tabs</p>
     <div class="field" style="margin-top:20px;text-align:left">
-      <label>Password</label>
+      <label>User Name</label><input id="loginUser" type="text" placeholder="User name" autocomplete="username">
+      <label style="margin-top:8px">Password</label>
       <div class="pw-box">
         <input id="loginPass" type="password" placeholder="Password daalein" autocomplete="off">
         <button type="button" class="pw-toggle" data-act="toggle-pw">👁️</button>
@@ -1135,10 +1139,22 @@ function editMainTabCardHTML(){
     </div>`;
 }
 
+function userManagementHTML(){
+  const rows=(state.accounts||[]).map(a=>`<tr><td>${esc(a.username)}</td><td>${a.role==='superadmin'?'Super Admin':a.role==='editor'?'Editor':'Viewer'}</td><td>${a.active===false?'Disabled':'Active'}</td><td>${a.role==='superadmin'?'Protected':`<button class="btn sm" data-act="toggle-user" data-id="${esc(a.id)}">${a.active===false?'Enable':'Disable'}</button> <button class="btn sm danger" data-act="delete-user" data-id="${esc(a.id)}">Delete</button>`}</td></tr>`).join('');
+  return `<div class="card"><h3>👥 User Management — Super Admin</h3>
+    <div class="grid3"><div class="field"><label>Username</label><input id="newUserName" placeholder="New username"></div>
+    <div class="field"><label>Password</label><input id="newUserPass" type="password" placeholder="Set password"></div>
+    <div class="field"><label>Access Role</label><select id="newUserRole"><option value="viewer">Viewer (Read only)</option><option value="editor">Editor (Can edit data)</option></select></div></div>
+    <div class="btn-row"><button class="btn primary" data-act="create-user">Add User</button></div>
+    <div class="table-wrap" style="margin-top:12px"><table style="min-width:520px"><thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="note-box">Super Admin account protected hai. Sirf Super Admin users add, disable ya delete kar sakta hai.</div>
+  </div>`;
+}
 function settingsHTML(){
   const sy = state.sync, d = Object.assign({}, DEFAULT_DESIGN, state.design || {});
   return `
     <div class="page-head"><div><h2>⚙️ Settings &amp; Design Control</h2></div><div class="btn-row">${undoBtnHTML()}</div></div>
+    ${state.role==='superadmin'?userManagementHTML():''}
     ${editMainTabCardHTML()}
     <div class="card">
       <h3>🎨 Website Design &amp; Theme</h3>
@@ -1176,8 +1192,6 @@ function settingsHTML(){
       </div>
       <div class="grid3">
         <div class="field"><label>Prod Prefix</label><input id="setProdPrefix" class="mono" value="${esc(state.settings.prodPrefix||'HM/')}"></div>
-        <div class="field"><label>Admin Passcode</label><input id="setAdminPass" value="${esc(state.settings.adminPass||'4129')}"></div>
-        <div class="field"><label>Viewer Passcode</label><input id="setViewerPass" value="${esc(state.settings.viewerPass||'9493')}"></div>
       </div>
       <div class="btn-row"><button class="btn primary" data-act="save-seq-settings">Save Numbering &amp; Passcodes</button></div>
     </div>
@@ -1648,7 +1662,8 @@ function poHTML(){
 function appHTML(){
   let body = state.view==='po'?poHTML():state.view==='production'?productionHTML():state.view==='grn'?grnHTML():state.view==='lists'?listsHTML():state.view==='stock'?stockHTML():state.view==='dispatch'?dispatchHTML():state.view==='reports'?reportsHTML():state.view==='settings'?settingsHTML():state.view.startsWith('item:')?itemDetailHTML(state.view.slice(5)):homeHTML();
   const tabOrder = ['home','po','production','grn','dispatch','lists','stock','reports','settings'];
-  const navTabs = tabOrder.filter(k => k==='settings' || state.tabConfig[k]?.visible !== false).map(k => {
+  if(state.view==='settings' && state.role!=='superadmin') state.view='home';
+  const navTabs = tabOrder.filter(k => (k!=='settings' || state.role==='superadmin') && (k==='settings' || state.tabConfig[k]?.visible !== false)).map(k => {
     const c = state.tabConfig[k] || DEFAULT_TAB_CONFIG[k];
     return `<button class="tab ${state.view===k?'active':''}" data-nav="${k}">${esc(c.icon)} ${esc(c.label)}</button>`;
   }).join('');
@@ -1686,6 +1701,21 @@ function buildReportTable(){
 
 function handleAction(act, el){
   if(act==='undo') return undoLast();
+  if(state.role==='viewer' && !['logout','sync-pull','export-excel','po-print','close-modal','toggle-pw'].includes(act)){ toast('Viewer ko sirf dekhne ki permission hai'); return; }
+  if(['create-user','toggle-user','delete-user'].includes(act)){
+    if(state.role!=='superadmin'){toast('Only Super Admin can manage users');return;}
+    if(act==='create-user'){
+      const username=val('newUserName').toLowerCase(), password=val('newUserPass'), role=val('newUserRole');
+      if(!/^[a-z0-9._-]{3,30}$/.test(username)||password.length<6||!['viewer','editor'].includes(role)){toast('Username 3+ chars aur password 6+ chars hona chahiye');return;}
+      if((state.accounts||[]).some(a=>a.username.toLowerCase()===username)){toast('Username already exists');return;}
+      state.accounts.push({id:uid(),username,password,role,active:true}); save(); render(); toast('User added'); return;
+    }
+    const acc=state.accounts.find(a=>a.id===el.dataset.id);
+    if(!acc||acc.role==='superadmin'){toast('Protected account');return;}
+    if(act==='toggle-user') acc.active=acc.active===false?true:false;
+    if(act==='delete-user') state.accounts=state.accounts.filter(a=>a.id!==acc.id);
+    save();render();toast('User list updated');return;
+  }
 
   
   if(act==='po-settings'){
@@ -1877,13 +1907,13 @@ function handleAction(act, el){
 
   if(act==='toggle-pw'){ const inp=$('loginPass'); if(inp) inp.type=inp.type==='password'?'text':'password'; return; }
   if(act==='login'){
-    const p=val('loginPass');
-    if(p===state.settings.adminPass){ state.loggedIn=true; state.role='admin'; state.view='home'; render(); pullFromCloud(false); toast('Admin login ✅'); }
-    else if(p===state.settings.viewerPass){ state.loggedIn=true; state.role='viewer'; state.view='home'; render(); pullFromCloud(false); toast('Viewer login ✅'); }
-    else $('loginErr').textContent='Galat password!';
+    const u=val('loginUser').toLowerCase(), p=val('loginPass');
+    const acc=(state.accounts||[]).find(a=>a.active!==false && a.username.toLowerCase()===u && a.password===p);
+    if(acc){ state.loggedIn=true; state.role=acc.role; state.currentUser=acc.username; state.view='home'; render(); pullFromCloud(false); toast('Login successful'); }
+    else $('loginErr').textContent='गलत यूज़रनेम या पासवर्ड!';
     return;
   }
-  if(act==='logout'){ state.loggedIn=false; state.role=null; render(); return; }
+  if(act==='logout'){ state.loggedIn=false; state.role=null; state.currentUser=null; render(); return; }
   if(act==='sync-pull') return pullFromCloud(true);
   if(act==='sync-push') return pushToCloud(true);
   if(act==='dl-netlify-fn') return downloadNetlifyFunctionTemplate();
@@ -2139,8 +2169,6 @@ function handleAction(act, el){
     state.settings.grnNext = Math.max(1, parseInt(val('setGrnNext'),10) || 1);
     state.settings.grnPad = Math.max(1, Math.min(6, parseInt(val('setGrnPad'),10) || 3));
     state.settings.prodPrefix = val('setProdPrefix') || 'HM/';
-    if(val('setAdminPass')) state.settings.adminPass = val('setAdminPass');
-    if(val('setViewerPass')) state.settings.viewerPass = val('setViewerPass');
     grnDraft.no = '';
     save(); toast('Numbering & passcodes saved ✅'); render();
   } else if(act==='save-company'){
@@ -2335,7 +2363,7 @@ document.addEventListener('change', e=>{
   if(['repType','repSub','repItem','repPages'].includes(e.target.id)) buildReportTable();
 });
 
-document.addEventListener('keydown', e=>{ if(e.key==='Enter'&&e.target.id==='loginPass') handleAction('login'); });
+document.addEventListener('keydown', e=>{ if(e.key==='Enter'&&['loginPass','loginUser'].includes(e.target.id)) handleAction('login'); });
 
 function render(){
   $('root').innerHTML = state.loggedIn ? appHTML() : loginHTML();
