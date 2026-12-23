@@ -287,11 +287,19 @@ function mergePayload(d, replaceSync = false){
   if(Array.isArray(d.subcats)) d.subcats.forEach(sc => { if(sc && sc.id && !state.subcats.some(x=>x.id===sc.id)) state.subcats.push(sc); });
   mergeArrayById(state.parties, d.parties, r => x => x.name.toLowerCase() === (r.name||'').toLowerCase());
   mergeArrayById(state.items, d.items, r => x => x.name.toLowerCase() === (r.name||'').toLowerCase());
-  mergeArrayById(state.boms, d.boms, null);
-  mergeArrayById(state.ledger, d.ledger, null);
-  mergeArrayById(state.grns, d.grns, null);
-  mergeArrayById(state.productions, d.productions, null);
-  mergeArrayById(state.dispatches, d.dispatches, null);
+  if(Number(d.updatedAt) >= (state.updatedAt || 0)){
+    if(Array.isArray(d.boms)) state.boms = d.boms;
+    if(Array.isArray(d.ledger)) state.ledger = d.ledger;
+    if(Array.isArray(d.grns)) state.grns = d.grns;
+    if(Array.isArray(d.productions)) state.productions = d.productions;
+    if(Array.isArray(d.dispatches)) state.dispatches = d.dispatches;
+  } else {
+    mergeArrayById(state.boms, d.boms, null);
+    mergeArrayById(state.ledger, d.ledger, null);
+    mergeArrayById(state.grns, d.grns, null);
+    mergeArrayById(state.productions, d.productions, null);
+    mergeArrayById(state.dispatches, d.dispatches, null);
+  }
   if(d.pageText) state.pageText = Object.assign({}, state.pageText, d.pageText);
   if(d.zoomByTab) state.zoomByTab = Object.assign({}, state.zoomByTab, d.zoomByTab);
   if(d.densityScaleByTab) state.densityScaleByTab = Object.assign({}, state.densityScaleByTab, d.densityScaleByTab);
@@ -747,10 +755,13 @@ function grnHTML(){
   }).join('');
 
   const hist = state.grns.slice().reverse().map(g=>`
-    <tr class="clickable" data-act="view-grn" data-id="${g.id}">
-      <td><span class="code">${esc(g.no)}</span></td><td>${esc(g.date)}</td><td>${esc(partyName(g.partyId) || g.supplier || '—')}</td>
-      <td class="ta-r">${g.items.length}</td><td class="ta-r"><b>${money(g.total)}</b></td>
-      <td onclick="event.stopPropagation()"><div class="btn-row"><button type="button" class="btn sm" data-act="edit-grn" data-id="${g.id}">Edit</button><button type="button" class="btn sm danger" data-act="del-grn" data-id="${g.id}">Delete</button></div></td>
+    <tr>
+      <td class="clickable" data-act="view-grn" data-id="${g.id}"><span class="code">${esc(g.no)}</span></td>
+      <td class="clickable" data-act="view-grn" data-id="${g.id}">${esc(g.date)}</td>
+      <td class="clickable" data-act="view-grn" data-id="${g.id}">${esc(partyName(g.partyId) || g.supplier || '—')}</td>
+      <td class="ta-r clickable" data-act="view-grn" data-id="${g.id}">${g.items.length}</td>
+      <td class="ta-r clickable" data-act="view-grn" data-id="${g.id}"><b>${money(g.total)}</b></td>
+      <td><div class="btn-row"><button type="button" class="btn sm" data-act="edit-grn" data-id="${esc(g.id)}">Edit</button><button type="button" class="btn sm danger" data-act="del-grn" data-id="${esc(g.id)}">Delete</button></div></td>
     </tr>`).join('') || `<tr><td colspan="6" class="muted" style="text-align:center">No GRNs yet</td></tr>`;
 
   const pt = getPageText('grn', `${cfg.icon} ${cfg.label}`, 'Party & Item Add-to-List Popup · Edit / Delete');
@@ -1105,6 +1116,19 @@ function settingsHTML(){
       </div>
       <div class="btn-row"><button class="btn primary" data-act="save-sync">Save Sync Settings</button><button class="btn" data-act="sync-pull">↻ Pull Now</button><button class="btn" data-act="sync-push">↑ Push Now</button><button class="btn" data-act="dl-netlify-fn">⬇ Download stock-sync.js</button></div>
     </div>
+    <div class="card"><h3>🔢 GRN &amp; Production Numbering + Passcodes</h3>
+      <div class="grid3">
+        <div class="field"><label>GRN Prefix</label><input id="setGrnPrefix" class="mono" value="${esc(state.settings.grnPrefix||'HM67-')}"></div>
+        <div class="field"><label>GRN Next No.</label><input id="setGrnNext" type="number" min="1" value="${state.settings.grnNext||1}"></div>
+        <div class="field"><label>GRN Pad Digits</label><input id="setGrnPad" type="number" min="1" max="6" value="${state.settings.grnPad||3}"></div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label>Prod Prefix</label><input id="setProdPrefix" class="mono" value="${esc(state.settings.prodPrefix||'HM/')}"></div>
+        <div class="field"><label>Admin Passcode</label><input id="setAdminPass" value="${esc(state.settings.adminPass||'4129')}"></div>
+        <div class="field"><label>Viewer Passcode</label><input id="setViewerPass" value="${esc(state.settings.viewerPass||'9493')}"></div>
+      </div>
+      <div class="btn-row"><button class="btn primary" data-act="save-seq-settings">Save Numbering &amp; Passcodes</button></div>
+    </div>
     <div class="card"><h3>Company &amp; Backup</h3>
       <div class="grid2"><div class="field"><label>Company Name</label><input id="setCompany" value="${esc(state.company)}"></div><div class="field"><label>Logo</label><input id="setLogo" type="file" accept="image/*"></div></div>
       <div class="btn-row"><button class="btn primary" data-act="save-company">Save Company</button><button class="btn" data-act="backup-json">Export JSON</button><label class="btn" style="cursor:pointer">Import JSON <input id="importJson" type="file" accept=".json" style="display:none"></label><button class="btn danger" data-act="reset-demo">Reset Data</button></div>
@@ -1358,22 +1382,52 @@ function handleAction(act, el){
     state.grns.push({id:uid(),no,date,partyId,supplier,items:savedItems,total}); state.settings.grnNext=(parseInt(state.settings.grnNext,10)||1)+1;
     save(); grnDraft={no:'',date:'',partyId:'',supplier:'',rows:[{subcat:'RM',name:'',code:'',unit:'Kg',qty:0,rate:0,batchNo:'',packSize:'',description:'',spec:''}]}; toast('GRN saved ✅'); render();
   } else if(act==='del-grn'){
-    if(!confirm('GRN delete karein?'))return; pushUndo('Delete GRN'); const g=state.grns.find(x=>x.id===el.dataset.id); state.grns=state.grns.filter(x=>x.id!==el.dataset.id); if(g) state.ledger=state.ledger.filter(e=>e.note!==`GRN ${g.no}`); save(); render();
+    const targetId = el.dataset.id;
+    const g = state.grns.find(x=>x.id===targetId);
+    if(!g){ toast('GRN nahi mila'); return; }
+    if(!confirm(`GRN ${g.no} delete karein? Stock entries bhi hat jayengi.`)) return;
+    pushUndo('Delete GRN ' + g.no);
+    state.grns = state.grns.filter(x=>x.id!==targetId);
+    state.ledger = state.ledger.filter(e=>e.note!==`GRN ${g.no}`);
+    save(); toast('GRN deleted ✅'); render();
   } else if(act==='edit-grn'){
     const g=state.grns.find(x=>x.id===el.dataset.id); if(!g){ toast('GRN nahi mila'); return; }
-    const rowsHtml = (g.items||[]).map((it,idx)=>`<tr>
-      <td><b>${esc(it.name||'')}</b></td>
-      <td><input data-eg-row="${idx}" data-f="batchNo" class="mono" value="${esc(it.batchNo||'')}" style="width:120px"></td>
-      <td><input data-eg-row="${idx}" data-f="qty" type="number" step="any" value="${it.qty}" style="width:85px"></td>
-      <td><input data-eg-row="${idx}" data-f="rate" type="number" step="any" value="${it.rate}" style="width:90px"></td>
-    </tr>`).join('');
+    const rowsHtml = (g.items||[]).map((it,idx)=>{
+      const itemObj = it.itemId ? state.items.find(x=>x.id===it.itemId) : null;
+      const displayName = it.name || itemObj?.name || it.code || itemObj?.code || 'Item';
+      return `<tr data-eg-idx="${idx}" data-eg-new="0">
+      <td><b>${esc(displayName)}</b></td>
+      <td><input data-f="batchNo" class="mono" value="${esc(it.batchNo||'')}" style="width:120px"></td>
+      <td><input data-f="qty" type="number" step="any" value="${it.qty}" style="width:85px"></td>
+      <td><input data-f="rate" type="number" step="any" value="${it.rate}" style="width:90px"></td>
+      <td><button type="button" class="btn sm danger" data-act="eg-del-row" title="Remove item">✕</button></td>
+    </tr>`;
+    }).join('');
     openModal(`<h3>Edit GRN ${esc(g.no)}</h3>
       <div class="grid2">
         <div class="field"><label>Date</label><input id="egDate" type="date" value="${esc(g.date)}"></div>
         <div class="field"><label>Supplier / Party</label><input id="egSup" value="${esc(g.supplier||partyName(g.partyId)||'')}"></div>
       </div>
-      <div class="table-wrap" style="margin:10px 0"><table><thead><tr><th>Item</th><th>Batch</th><th>Qty</th><th>Rate</th></tr></thead><tbody id="egItemsTbody">${rowsHtml}</tbody></table></div>
+      <div class="btn-row" style="margin:8px 0 6px"><button type="button" class="btn sm" data-act="eg-add-row" data-no="${esc(g.no)}">+ Add Item</button></div>
+      <div class="table-wrap" style="margin:6px 0 12px"><table><thead><tr><th>Item</th><th>Batch</th><th>Qty</th><th>Rate</th><th></th></tr></thead><tbody id="egItemsTbody">${rowsHtml}</tbody></table></div>
       <div class="btn-row"><button class="btn primary" data-act="confirm-edit-grn" data-id="${g.id}">Save &amp; Update Stock</button><button class="btn" data-act="close-modal">Cancel</button></div>`);
+  } else if(act==='eg-add-row'){
+    const tbody = $('egItemsTbody');
+    if(!tbody) return;
+    const grnNo = el.dataset.no || '';
+    const idx = tbody.querySelectorAll('tr').length;
+    const tr = document.createElement('tr');
+    tr.dataset.egNew = '1';
+    tr.innerHTML = `
+      <td><input list="itemNamesList" data-f="name" placeholder="Item name type/select" style="min-width:140px"></td>
+      <td><input data-f="batchNo" class="mono" value="${esc(grnNo + batchSuffix(idx))}" style="width:120px"></td>
+      <td><input data-f="qty" type="number" step="any" value="" placeholder="0" style="width:85px"></td>
+      <td><input data-f="rate" type="number" step="any" value="" placeholder="0" style="width:90px"></td>
+      <td><button type="button" class="btn sm danger" data-act="eg-del-row" title="Remove item">✕</button></td>`;
+    tbody.appendChild(tr);
+  } else if(act==='eg-del-row'){
+    const tr = el.closest('tr');
+    if(tr) tr.remove();
   } else if(act==='confirm-edit-grn'){
     const g=state.grns.find(x=>x.id===el.dataset.id); if(!g)return;
     pushUndo('Edit GRN '+g.no);
@@ -1381,9 +1435,22 @@ function handleAction(act, el){
     g.supplier=val('egSup');
     if(g.supplier){ const p=findOrCreateParty({name:g.supplier}); g.partyId=p?.id||g.partyId||''; }
     const trs = Array.from(document.querySelectorAll('#egItemsTbody tr'));
+    const updatedItems = [];
     let total = 0;
-    trs.forEach((tr,idx)=>{
-      const it = (g.items||[])[idx];
+    trs.forEach((tr)=>{
+      if(tr.dataset.egNew === '1'){
+        const name = (tr.querySelector('[data-f="name"]')?.value || '').trim();
+        const qty = Math.max(0, num(tr.querySelector('[data-f="qty"]')?.value));
+        const rate = Math.max(0, num(tr.querySelector('[data-f="rate"]')?.value));
+        const batchNo = (tr.querySelector('[data-f="batchNo"]')?.value || g.no).trim();
+        if(!name || qty <= 0) return;
+        const resolved = findOrCreateItem({ name, subcat:'RM', unit:'Kg' });
+        total += qty * rate;
+        updatedItems.push({ itemId:resolved.id, name:resolved.name, subcat:resolved.subcat, batchNo, qty, rate });
+        return;
+      }
+      const origIdx = Number(tr.dataset.egIdx);
+      const it = (g.items||[])[origIdx];
       if(!it) return;
       const batchNo = (tr.querySelector('[data-f="batchNo"]')?.value ?? it.batchNo ?? '').trim();
       const qty = Math.max(0, num(tr.querySelector('[data-f="qty"]')?.value ?? it.qty));
@@ -1392,12 +1459,16 @@ function handleAction(act, el){
       it.qty = qty;
       it.rate = rate;
       total += qty * rate;
+      updatedItems.push(it);
     });
+    g.items = updatedItems;
     g.total = total;
     state.ledger = state.ledger.filter(e=>e.note!==`GRN ${g.no}`);
     (g.items||[]).forEach(it=>{
-      if(it.itemId && num(it.qty)>0){
-        state.ledger.push({id:uid(),itemId:it.itemId,type:'IN',qty:num(it.qty),price:num(it.rate),batchNo:it.batchNo||g.no,date:g.date,note:`GRN ${g.no}`});
+      const resolvedItem = it.itemId ? state.items.find(x=>x.id===it.itemId) : findOrCreateItem({name:it.name,subcat:it.subcat||'RM',unit:it.unit||'Kg'});
+      if(resolvedItem && num(it.qty)>0){
+        it.itemId = resolvedItem.id;
+        state.ledger.push({id:uid(),itemId:resolvedItem.id,type:'IN',qty:num(it.qty),price:num(it.rate),batchNo:it.batchNo||g.no,date:g.date,note:`GRN ${g.no}`});
       }
     });
     save(); closeModal(); toast('GRN & stock updated ✅'); render();
@@ -1457,6 +1528,16 @@ function handleAction(act, el){
   } else if(act==='save-sync'){
     state.sync.provider=val('syncProvider')||'off'; state.sync.roomId=val('syncRoom')||'hm-agro-main'; state.sync.pollSec=Math.max(3,parseInt(val('syncPoll'),10)||6); state.sync.firebaseUrl=val('syncFirebaseUrl')||DEFAULT_FIREBASE_URL; state.sync.netlifyEndpoint=val('syncNetlifyEndpoint')||'/.netlify/functions/stock-sync';
     save(false); startPolling(); toast('Sync saved ✅'); render(); pullFromCloud(false);
+  } else if(act==='save-seq-settings'){
+    pushUndo('Numbering & Passcodes');
+    state.settings.grnPrefix = val('setGrnPrefix') || 'HM67-';
+    state.settings.grnNext = Math.max(1, parseInt(val('setGrnNext'),10) || 1);
+    state.settings.grnPad = Math.max(1, Math.min(6, parseInt(val('setGrnPad'),10) || 3));
+    state.settings.prodPrefix = val('setProdPrefix') || 'HM/';
+    if(val('setAdminPass')) state.settings.adminPass = val('setAdminPass');
+    if(val('setViewerPass')) state.settings.viewerPass = val('setViewerPass');
+    grnDraft.no = '';
+    save(); toast('Numbering & passcodes saved ✅'); render();
   } else if(act==='save-company'){
     pushUndo('Company'); const c=val('setCompany'); if(c)state.company=c; const f=$('setLogo')?.files?.[0]; if(f){const r=new FileReader();r.onload=ev=>{state.logo=ev.target.result;save();render();};r.readAsDataURL(f);}else{save();render();}
   } else if(act==='backup-json'){
