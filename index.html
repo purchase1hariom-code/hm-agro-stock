@@ -1448,6 +1448,8 @@ function poHTML(){
   const rowsHTML = poDraft.rows.map((r, i) => {
     const rn = i + 1;
     const prodMatch = (r.A||'').trim() && state.items.some(it => it.name.toLowerCase() === (r.A||'').trim().toLowerCase());
+    const unitText = String(r.C || '').trim();
+    const unitKnown = unitText && state.units.some(u => String(u).toLowerCase() === unitText.toLowerCase());
     const fVal = poEvalFormula(r.F, i, poDraft.rows);
     const gVal = poEvalFormula(r.G, i, poDraft.rows);
     const hVal = poEvalFormula(r.H, i, poDraft.rows);
@@ -1461,7 +1463,12 @@ function poHTML(){
         </div>
       </td>
       <td class="${sel('B')}" data-po-cell="B${rn}"><input data-po-row="${i}" data-po-col="B" value="${esc(r.B)}" style="width:76px;text-align:right"></td>
-      <td class="${sel('C')}" data-po-cell="C${rn}"><input data-po-row="${i}" data-po-col="C" value="${esc(r.C)}" style="width:58px;text-align:center"></td>
+      <td class="${sel('C')}" data-po-cell="C${rn}">
+        <div style="display:flex;gap:3px;align-items:center;justify-content:center">
+          <input list="poUnitList" data-po-row="${i}" data-po-col="C" value="${esc(r.C)}" placeholder="Unit" style="width:62px;text-align:center">
+          ${unitText && !unitKnown ? `<button type="button" class="po-add-btn po-no-print" data-act="po-add-unit" data-i="${i}" title="Save ${esc(unitText)} to unit list">+ List</button>` : ''}
+        </div>
+      </td>
       <td class="${sel('D')}" data-po-cell="D${rn}"><input data-po-row="${i}" data-po-col="D" value="${esc(r.D)}" style="width:76px;text-align:right"></td>
       <td class="${sel('E')}" data-po-cell="E${rn}"><input data-po-row="${i}" data-po-col="E" value="${esc(r.E)}" style="width:54px;text-align:right"></td>
       <td class="${sel('F')}" data-po-cell="F${rn}" style="text-align:right;font-weight:700" title="Formula: ${esc(r.F)}">${money(fVal)}</td>
@@ -1487,6 +1494,7 @@ function poHTML(){
   return `
     <datalist id="poPartyList">${Array.from(new Set([...(state.poVendors||[]).map(v=>v.name), ...state.parties.map(p=>p.name)])).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
     <datalist id="poItemList">${state.items.map(i=>`<option value="${esc(i.name)}">`).join('')}</datalist>
+    <datalist id="poUnitList">${state.units.map(u=>`<option value="${esc(u)}">`).join('')}</datalist>
 
     <div class="page-head no-print">
       <div><h2>🧾 Purchase Order (PO) Generator</h2><p class="muted">Excel-style formulas · Every field editable · Dropdown + Add-to-List for Company & Products</p></div>
@@ -1786,6 +1794,19 @@ function handleAction(act, el){
     pushUndo('Add item ' + name);
     findOrCreateItem({ name, subcat:'RM', unit: (r.C||'Kg') });
     save(); toast('Item added to List ✅'); render(); return;
+  }
+  if(act==='po-add-unit'){
+    const idx = Number(el.dataset.i);
+    const unit = String(poDraft.rows[idx]?.C || '').trim();
+    if(!unit){ toast('Pehle unit likhein'); return; }
+    const existing = state.units.find(u => String(u).toLowerCase() === unit.toLowerCase());
+    if(existing){ poDraft.rows[idx].C = existing; render(); return; }
+    pushUndo('Add PO unit ' + unit);
+    state.units.push(unit);
+    poDraft.rows[idx].C = unit;
+    save(true);
+    toast('Unit "' + unit + '" saved to dropdown list ✅');
+    render(); return;
   }
   if(act==='po-save'){
     pushUndo('Save PO ' + poDraft.poNo);
