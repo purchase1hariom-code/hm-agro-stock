@@ -1310,12 +1310,14 @@ function defaultPoDraft(){
     basicTotalFormula:'=SUM(F1:F1)',
     gstTotalFormula:'=SUM(G1:G1)',
     grandTotalFormula:'=SUM(H1:H1)-ADV',
-    termsHeading:'Terms and Conditions:',
-    terms:[
-      { label:'1. Delivery Period', text:'Within 1-3 days from the date of PO issued.' },
-      { label:'2. Transport:', text:'Freight include as per discussion with Mr. Amit Ji' },
-      { label:'3. Quality:', text:'Goods must comply with standard agrochemical specifications.' }
-    ],
+    termsHeading: (state.poDefaultTermsHeading || 'Terms and Conditions:'),
+    terms: (Array.isArray(state.poDefaultTerms) && state.poDefaultTerms.length
+      ? state.poDefaultTerms.map(t => ({ label:String(t.label || ''), text:String(t.text || '') }))
+      : [
+          { label:'1. Delivery Period', text:'Within 1-3 days from the date of PO issued.' },
+          { label:'2. Transport:', text:'Freight include as per discussion with Mr. Amit Ji' },
+          { label:'3. Quality:', text:'Goods must comply with standard agrochemical specifications.' }
+        ]),
     selectedCell:'F1'
   };
 }
@@ -1539,6 +1541,7 @@ function poHTML(){
         </div>
       </div>
     ` : `
+      <div class="po-formula-bar no-print">
       <span class="fx-badge">fx</span>
       <span class="code" id="poSelCellLabel">${esc(poDraft.selectedCell)}</span>
       <input id="poFormulaInput" class="mono" style="flex:1;min-width:220px" value="${esc(poGetSelectedFormulaValue())}" placeholder="e.g. =B1*D1 or =SUM(F1:F3) or =F1*E1/100">
@@ -1727,17 +1730,54 @@ function handleAction(act, el){
 
   
   if(act==='po-settings'){
+    const defaultTerms = Array.isArray(state.poDefaultTerms) && state.poDefaultTerms.length
+      ? state.poDefaultTerms
+      : [
+          { label:'1. Delivery Period', text:'Within 1-3 days from the date of PO issued.' },
+          { label:'2. Transport:', text:'Freight include as per discussion with Mr. Amit Ji' },
+          { label:'3. Quality:', text:'Goods must comply with standard agrochemical specifications.' }
+        ];
     openModal(`<h3>⚙️ PO Settings</h3>
       <div class="field">
         <label>Permanent PO Logo (Har PO me aayega)</label>
         <input id="poLogoFile" type="file" accept="image/*">
         ${state.poLogo ? `<div style="margin-top:8px"><img src="${esc(state.poLogo)}" style="height:48px;object-fit:contain;border:1px solid var(--line);padding:4px;border-radius:6px"></div>` : ''}
       </div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+      <h4>Default Terms &amp; Conditions (Har naye PO mein aayenge)</h4>
+      <div class="field">
+        <label>Terms Heading</label>
+        <input id="poDefaultTermsHeading" value="${esc(state.poDefaultTermsHeading || 'Terms and Conditions:')}">
+      </div>
+      <div class="field">
+        <label>Default Terms (har line mein Label | Detail likhein)</label>
+        <textarea id="poDefaultTermsInput" rows="6" style="width:100%;font-family:inherit">${esc(defaultTerms.map(t => `${t.label || ''} | ${t.text || ''}`).join('\n'))}</textarea>
+        <small class="muted">Example: 1. Delivery Period | Within 1-3 days. Aap jitni chahein lines add kar sakte hain.</small>
+      </div>
       <div class="btn-row">
+        <button class="btn primary" data-act="po-save-default-terms">Save Default Terms</button>
         <button class="btn primary" data-act="po-save-logo">Save Logo</button>
         <button class="btn danger" data-act="po-clear-logo">Remove Logo</button>
         <button class="btn" data-act="close-modal">Close</button>
       </div>`);
+    return;
+  }
+  if(act==='po-save-default-terms'){
+    const heading = (document.getElementById('poDefaultTermsHeading')?.value || 'Terms and Conditions:').trim();
+    const raw = document.getElementById('poDefaultTermsInput')?.value || '';
+    const terms = raw.split(/\r?\n/).map(line => {
+      const cut = line.indexOf('|');
+      if(cut < 0) return { label:'', text:line.trim() };
+      return { label:line.slice(0,cut).trim(), text:line.slice(cut+1).trim() };
+    }).filter(t => t.label || t.text);
+    if(!terms.length){ toast('Kam se kam ek default term likhein'); return; }
+    pushUndo('Update default PO terms');
+    state.poDefaultTermsHeading = heading;
+    state.poDefaultTerms = terms;
+    save();
+    closeModal();
+    toast('Default PO Terms saved. Ye har naye PO mein aayenge ✅');
+    render();
     return;
   }
   if(act==='po-save-logo'){
