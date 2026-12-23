@@ -85,6 +85,49 @@ tr.clickable{cursor:pointer}tr.clickable:hover td{background:#f8fafc}
 .text-edit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .stage-wrap{width:100%;overflow-x:auto}
 .stage-inner{transform-origin:top left}
+
+/* === PO BUILDER (EXCEL-STYLE & PRINTABLE) === */
+.po-sheet{background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:18px;max-width:960px;margin:0 auto;box-shadow:0 4px 18px rgba(15,23,42,.06)}
+.po-sheet input,.po-sheet textarea,.po-sheet select{border:1px dashed #cbd5e1;border-radius:4px;padding:4px 6px;font-size:12.5px;background:transparent;color:#0f172a}
+.po-sheet input:focus,.po-sheet textarea:focus,.po-sheet select:focus{border:1px solid var(--accent);background:#f0fdfa;outline:none;box-shadow:none}
+.po-hdr{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:10px;align-items:start}
+.po-brand-title{font-size:22px;font-weight:900;letter-spacing:.5px;color:#0f172a}
+.po-brand-row{display:flex;align-items:center;gap:8px}
+.po-logo-img{height:42px;max-width:120px;object-fit:contain;border-radius:4px}
+.po-box-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.po-box{border:1px solid #94a3b8;border-radius:6px;padding:8px 10px}
+.po-box h4{font-size:11px;text-transform:uppercase;color:#475569;margin-bottom:5px;border-bottom:1px solid #e2e8f0;padding-bottom:3px;display:flex;justify-content:space-between;align-items:center}
+.po-tbl{width:100%;border-collapse:collapse;font-size:12px;min-width:780px}
+.po-tbl th{background:#f1f5f9;color:#0f172a;border:1px solid #94a3b8;padding:6px 5px;font-size:10.5px;text-transform:uppercase;text-align:center}
+.po-tbl td{border:1px solid #94a3b8;padding:4px 5px;vertical-align:middle}
+.po-tbl td.cell-sel{outline:2px solid var(--accent);outline-offset:-2px;background:#f0fdfa}
+.po-tbl .col-ltr{display:block;font-size:9px;color:#64748b;font-weight:800}
+.po-formula-bar{display:flex;gap:8px;align-items:center;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:10px;flex-wrap:wrap}
+.po-formula-bar .fx-badge{font-family:ui-monospace,Menlo,monospace;font-weight:900;color:var(--accent);background:var(--accent-soft);padding:3px 8px;border-radius:6px;font-size:12.5px}
+.po-totals-tbl{width:340px;margin-left:auto;border-collapse:collapse;margin-top:8px;font-size:12.5px}
+.po-totals-tbl td{border:1px solid #94a3b8;padding:5px 8px}
+.po-terms{border:1px solid #94a3b8;border-radius:6px;padding:8px 10px;margin-top:10px;font-size:12px}
+.po-add-btn{background:var(--accent);color:#fff;border:none;border-radius:5px;padding:3px 7px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+@page{size:A4 portrait;margin:6mm}
+@media print{
+  .topbar,.tabs,.page-head,.po-formula-bar,.po-no-print,.po-add-btn,.col-ltr,.card.no-print{display:none!important}
+  body{background:#fff!important;color:#000!important}
+  .container{max-width:100%!important;padding:0!important;margin:0!important}
+  .stage-wrap{overflow:visible!important}
+  .stage-inner{transform:none!important;width:100%!important}
+  .po-sheet{border:none!important;box-shadow:none!important;padding:0!important;max-width:100%!important;font-size:10.5px!important;line-height:1.25!important}
+  .po-sheet input,.po-sheet textarea,.po-sheet select{border:none!important;background:transparent!important;padding:0!important;color:#000!important;font-size:inherit!important}
+  .po-hdr{padding-bottom:6px!important;margin-bottom:6px!important;gap:8px!important}
+  .po-brand-title{font-size:16px!important}
+  .po-box-grid{gap:6px!important;margin-bottom:6px!important}
+  .po-box{padding:5px 7px!important}
+  .po-tbl{min-width:0!important;width:100%!important;font-size:10px!important}
+  .po-tbl th,.po-tbl td{padding:3px 4px!important}
+  .po-totals-tbl{margin-top:5px!important;font-size:10.5px!important;width:300px!important}
+  .po-totals-tbl td{padding:3px 6px!important}
+  .po-terms{margin-top:6px!important;padding:5px 7px!important;font-size:10px!important}
+}
+
 </style>
 </head>
 <body>
@@ -107,6 +150,7 @@ const DEFAULT_FIREBASE_URL = 'https://hm-agro-orders-default-rtdb.firebaseio.com
 
 const DEFAULT_TAB_CONFIG = {
   home: { label:'Home', icon:'🏠', visible:true, showStats:true, showQuickActions:true, showLowStock:true },
+  po: { label:'PO', icon:'🧾', visible:true },
   production: { label:'Production', icon:'🏭', visible:true, defaultBomBaseQty:100, autoApplyBom:true, allowExtraConsume:true, autoCost:true, showBatchField:true },
   grn: { label:'GRN', icon:'📥', visible:true, showPartySelect:true, showBatchColumn:true, showCodeColumn:true, autoIncrement:true },
   lists: { label:'Lists', icon:'📋', visible:true, defaultSub:'parties', showParties:true, showFg:true, showItems:true, showBoms:true },
@@ -155,6 +199,10 @@ let state = {
   grns: [],
   productions: [],
   dispatches: [],
+  pos: [],
+  poVendors: [],
+  poLogo: '',
+  poSub: 'builder',
   pageText: {}, // { [viewKey]: { title, subtitle, extra } }
   zoomByTab: {}, // { [viewKey]: 1.0 }
   densityScaleByTab: {} // { [viewKey]: 1.0 }
@@ -236,7 +284,7 @@ function snapshotData(){
     settings:state.settings, tabConfig:state.tabConfig, design:state.design, sync:state.sync,
     units:state.units, subcats:state.subcats,
     parties:state.parties, items:state.items, boms:state.boms,
-    ledger:state.ledger, grns:state.grns, productions:state.productions, dispatches:state.dispatches, pageText:state.pageText, zoomByTab:state.zoomByTab, densityScaleByTab:state.densityScaleByTab
+    ledger:state.ledger, grns:state.grns, productions:state.productions, dispatches:state.dispatches, pos:state.pos, poVendors:state.poVendors, poLogo:state.poLogo, pageText:state.pageText, zoomByTab:state.zoomByTab, densityScaleByTab:state.densityScaleByTab
   });
 }
 function pushUndo(label){
@@ -252,7 +300,7 @@ function undoLast(){
     tabConfig:d.tabConfig || state.tabConfig, design:d.design || state.design, sync:d.sync || state.sync,
     units:d.units || UNITS.slice(), subcats:d.subcats,
     parties:d.parties || [], items:d.items || [], boms:d.boms || [],
-    ledger:d.ledger || [], grns:d.grns || [], productions:d.productions || [], dispatches:d.dispatches || [], pageText:d.pageText || state.pageText, zoomByTab:d.zoomByTab || state.zoomByTab, densityScaleByTab:d.densityScaleByTab || state.densityScaleByTab
+    ledger:d.ledger || [], grns:d.grns || [], productions:d.productions || [], dispatches:d.dispatches || [], pos:d.pos || [], poVendors:d.poVendors || state.poVendors, poLogo:d.poLogo || state.poLogo, pageText:d.pageText || state.pageText, zoomByTab:d.zoomByTab || state.zoomByTab, densityScaleByTab:d.densityScaleByTab || state.densityScaleByTab
   });
   state.updatedAt = Date.now();
   applyDesign(); resetDraftsFromSeq(); save(true); toast('Undo: ' + snap.label); render();
@@ -293,13 +341,17 @@ function mergePayload(d, replaceSync = false){
     if(Array.isArray(d.grns)) state.grns = d.grns;
     if(Array.isArray(d.productions)) state.productions = d.productions;
     if(Array.isArray(d.dispatches)) state.dispatches = d.dispatches;
+    if(Array.isArray(d.pos)) state.pos = d.pos;
+    if(Array.isArray(d.poVendors)) mergeArrayById(state.poVendors, d.poVendors, r => x => x.name.toLowerCase() === (r.name||'').toLowerCase());
   } else {
     mergeArrayById(state.boms, d.boms, null);
     mergeArrayById(state.ledger, d.ledger, null);
     mergeArrayById(state.grns, d.grns, null);
     mergeArrayById(state.productions, d.productions, null);
     mergeArrayById(state.dispatches, d.dispatches, null);
+    mergeArrayById(state.pos, d.pos, null);
   }
+  if(d.poLogo) state.poLogo = d.poLogo;
   if(d.pageText) state.pageText = Object.assign({}, state.pageText, d.pageText);
   if(d.zoomByTab) state.zoomByTab = Object.assign({}, state.zoomByTab, d.zoomByTab);
   if(d.densityScaleByTab) state.densityScaleByTab = Object.assign({}, state.densityScaleByTab, d.densityScaleByTab);
@@ -326,7 +378,7 @@ function getCloudPayload(){
     settings:state.settings, tabConfig:state.tabConfig, design:state.design,
     units:state.units, subcats:state.subcats,
     parties:state.parties, items:state.items, boms:state.boms,
-    ledger:state.ledger, grns:state.grns, productions:state.productions, dispatches:state.dispatches, pageText:state.pageText, zoomByTab:state.zoomByTab, densityScaleByTab:state.densityScaleByTab
+    ledger:state.ledger, grns:state.grns, productions:state.productions, dispatches:state.dispatches, pos:state.pos, poVendors:state.poVendors, poLogo:state.poLogo, pageText:state.pageText, zoomByTab:state.zoomByTab, densityScaleByTab:state.densityScaleByTab
   };
 }
 function buildSyncHeaders(){
@@ -1204,9 +1256,398 @@ function dispatchHTML(){
     <div class="card"><h3>Dispatch History</h3><div class="table-wrap"><table><thead><tr><th>Dispatch No.</th><th>Date</th><th>Customer / Party</th><th>Vehicle</th><th class="ta-r">Items</th><th class="ta-r">Total</th><th>Actions</th></tr></thead><tbody>${hist}</tbody></table></div></div>`;
 }
 
+
+/* ---------------- PO BUILDER + EXCEL-STYLE FORMULA ENGINE ---------------- */
+const PO_COLS = ['A','B','C','D','E','F','G','H'];
+// A=Products, B=Order Qty, C=Qty (KG/L), D=Unit Price, E=GST Rate(%), F=Basic Amount, G=GST Amount, H=Total Amount
+function defaultPoDraft(){
+  return {
+    id:'',
+    title:'PURCHASE ORDER',
+    brandTop:'HM - AGRO -',
+    poNo:'HM/PO/26-27/019',
+    poDate: today(),
+    corrLabel:'Correspondence Address :',
+    corrText:'Hari Om Agro\nVpo Agondh, Shree Is Agritech, Khasra No 37, Kila No 16,17, Khewat No 197, Khatoni No 416, Karnal- 132024, Ph. No.: +919996553020\nGSTIN/UIN: 06AASFH2412H1ZH\nState Name: Haryana, Code: 06\nWebsite: www.hmagro.in || Email: info@hmagro.in',
+    vendorHeading:'Vendor Details (Supplier):',
+    poLogo:'',
+    vendorName:'',
+    vendorAddress:'',
+    vendorContactPrefix:'Contact Person:',
+    vendorContactName:'',
+    vendorPhoneLabel:'Mobile:',
+    vendorPhone:'',
+    delivHeading:'Delivery Address',
+    delivText:'HARIOM AGRO\nVpo Agondh, Shree Is Agritech, Khasra No 37, Kila No 16,17, Khewat No 197, Khatoni No 416, Karnal- 132024\nPh. No. 9896249493, 9729801198\nGSTIN/UIN: 06AASFH2412H1ZH\nState Name: Haryana, Code: 06',
+    bankHeading:"Vendor Accounts Details / Company's Bank Details",
+    bankName:'',
+    bankAc:'',
+    bankIfsc:'',
+    bankBranch:'',
+    rows:[
+      {
+        A:'', B:'0', C:'KG', D:'0', E:'18',
+        F:'=B1*D1',
+        G:'=F1*E1/100',
+        H:'=F1+G1'
+      }
+    ],
+    advanceFormula:'0',
+    basicTotalFormula:'=SUM(F1:F1)',
+    gstTotalFormula:'=SUM(G1:G1)',
+    grandTotalFormula:'=SUM(H1:H1)-ADV',
+    termsHeading:'Terms and Conditions:',
+    terms:[
+      { label:'1. Delivery Period', text:'Within 1-3 days from the date of PO issued.' },
+      { label:'2. Transport:', text:'Freight include as per discussion with Mr. Amit Ji' },
+      { label:'3. Quality:', text:'Goods must comply with standard agrochemical specifications.' }
+    ],
+    selectedCell:'F1'
+  };
+}
+let poDraft = defaultPoDraft();
+
+function poEvalFormula(expr, rowIdx, rows, depth=0){
+  if(depth > 8) return 0;
+  if(expr === undefined || expr === null) return 0;
+  let s = String(expr).trim();
+  if(!s) return 0;
+  if(!s.startsWith('=')){
+    const n = parseFloat(s.replace(/,/g,'').replace(/%/g,''));
+    return isNaN(n) ? 0 : n;
+  }
+  s = s.slice(1).toUpperCase().trim();
+  // Replace SUM(F1:F10) etc.
+  s = s.replace(/SUM\(\s*([A-H])(\d+)\s*:\s*([A-H])(\d+)\s*\)/g, (_, c1, r1, c2, r2)=>{
+    const ci1 = PO_COLS.indexOf(c1), ci2 = PO_COLS.indexOf(c2);
+    const ri1 = Math.max(0, parseInt(r1,10)-1), ri2 = Math.min(rows.length-1, parseInt(r2,10)-1);
+    let sum = 0;
+    for(let r=ri1; r<=ri2; r++){
+      for(let c=Math.min(ci1,ci2); c<=Math.max(ci1,ci2); c++){
+        const colKey = PO_COLS[c];
+        sum += poEvalFormula(rows[r][colKey], r, rows, depth+1);
+      }
+    }
+    return String(sum);
+  });
+  // Replace cell refs like B1, D2, F1
+  s = s.replace(/\b([A-H])(\d+)\b/g, (_, col, rn)=>{
+    const ri = parseInt(rn,10)-1;
+    if(ri < 0 || ri >= rows.length) return '0';
+    return String(poEvalFormula(rows[ri][col], ri, rows, depth+1));
+  });
+  // Replace ADV keyword for advance payment
+  s = s.replace(/\bADV\b/g, String(poEvalFormula(poDraft.advanceFormula, 0, rows, depth+1)));
+  // Replace percentage shorthand e.g. 18%
+  s = s.replace(/(\d+(?:\.\d+)?)\s*%/g, '($1/100)');
+  // Safe arithmetic evaluation
+  if(!/^[0-9+\-*/().\s]+$/.test(s)) return 0;
+  try {
+    const valRes = Function('"use strict";return (' + s + ')')();
+    return Number.isFinite(valRes) ? valRes : 0;
+  } catch(_){ return 0; }
+}
+
+function poSyncTotalFormulas(){
+  const n = Math.max(1, poDraft.rows.length);
+  poDraft.basicTotalFormula = `=SUM(F1:F${n})`;
+  poDraft.gstTotalFormula = `=SUM(G1:G${n})`;
+  poDraft.grandTotalFormula = `=SUM(H1:H${n})-ADV`;
+}
+
+function poGetSelectedFormulaValue(){
+  const ref = poDraft.selectedCell || 'F1';
+  if(ref === 'BASIC_TOTAL') return poDraft.basicTotalFormula;
+  if(ref === 'GST_TOTAL') return poDraft.gstTotalFormula;
+  if(ref === 'ADV') return poDraft.advanceFormula;
+  if(ref === 'GRAND_TOTAL') return poDraft.grandTotalFormula;
+  const m = /^([A-H])(\d+)$/.exec(ref);
+  if(m){
+    const ri = parseInt(m[2],10)-1;
+    if(poDraft.rows[ri]) return poDraft.rows[ri][m[1]] ?? '';
+  }
+  return '';
+}
+
+function poSetSelectedFormulaValue(valStr){
+  const ref = poDraft.selectedCell || 'F1';
+  if(ref === 'BASIC_TOTAL'){ poDraft.basicTotalFormula = valStr; return; }
+  if(ref === 'GST_TOTAL'){ poDraft.gstTotalFormula = valStr; return; }
+  if(ref === 'ADV'){ poDraft.advanceFormula = valStr; return; }
+  if(ref === 'GRAND_TOTAL'){ poDraft.grandTotalFormula = valStr; return; }
+  const m = /^([A-H])(\d+)$/.exec(ref);
+  if(m){
+    const ri = parseInt(m[2],10)-1;
+    if(poDraft.rows[ri]) poDraft.rows[ri][m[1]] = valStr;
+  }
+}
+
+
+function upsertPoVendorFromDraft(po){
+  const name = (po.vendorName || '').trim();
+  if(!name) return;
+  if(!Array.isArray(state.poVendors)) state.poVendors = [];
+  const profile = {
+    id: uid(),
+    name,
+    address: po.vendorAddress || '',
+    contactPrefix: po.vendorContactPrefix || 'Contact Person:',
+    contactName: po.vendorContactName || '',
+    phoneLabel: po.vendorPhoneLabel || 'Mobile:',
+    phone: po.vendorPhone || '',
+    bankName: po.bankName || '',
+    bankAc: po.bankAc || '',
+    bankIfsc: po.bankIfsc || '',
+    bankBranch: po.bankBranch || '',
+    lastPoNo: po.poNo || '',
+    lastPoDate: po.poDate || today(),
+    updatedAt: Date.now()
+  };
+  const existing = state.poVendors.find(v => v.name.toLowerCase() === name.toLowerCase());
+  if(existing){
+    Object.assign(existing, {
+      address: profile.address || existing.address,
+      contactPrefix: profile.contactPrefix || existing.contactPrefix,
+      contactName: profile.contactName || existing.contactName,
+      phoneLabel: profile.phoneLabel || existing.phoneLabel,
+      phone: profile.phone || existing.phone,
+      bankName: profile.bankName || existing.bankName,
+      bankAc: profile.bankAc || existing.bankAc,
+      bankIfsc: profile.bankIfsc || existing.bankIfsc,
+      bankBranch: profile.bankBranch || existing.bankBranch,
+      lastPoNo: profile.lastPoNo || existing.lastPoNo,
+      lastPoDate: profile.lastPoDate || existing.lastPoDate,
+      updatedAt: Date.now()
+    });
+  } else {
+    state.poVendors.push(profile);
+  }
+}
+
+function poHTML(){
+  const basicTotal = poEvalFormula(poDraft.basicTotalFormula, 0, poDraft.rows);
+  const gstTotal = poEvalFormula(poDraft.gstTotalFormula, 0, poDraft.rows);
+  const advVal = poEvalFormula(poDraft.advanceFormula, 0, poDraft.rows);
+  const grandTotal = poEvalFormula(poDraft.grandTotalFormula, 0, poDraft.rows);
+
+  const vendorMatch = poDraft.vendorName.trim() && state.parties.some(p => p.name.toLowerCase() === poDraft.vendorName.trim().toLowerCase());
+  const rowsHTML = poDraft.rows.map((r, i) => {
+    const rn = i + 1;
+    const prodMatch = (r.A||'').trim() && state.items.some(it => it.name.toLowerCase() === (r.A||'').trim().toLowerCase());
+    const fVal = poEvalFormula(r.F, i, poDraft.rows);
+    const gVal = poEvalFormula(r.G, i, poDraft.rows);
+    const hVal = poEvalFormula(r.H, i, poDraft.rows);
+    const sel = col => poDraft.selectedCell === (col+rn) ? 'cell-sel' : '';
+    return `<tr>
+      <td style="text-align:center;font-weight:700">${rn}</td>
+      <td class="${sel('A')}" data-po-cell="A${rn}" style="min-width:190px">
+        <div style="display:flex;gap:4px;align-items:center">
+          <input list="poItemList" data-po-row="${i}" data-po-col="A" value="${esc(r.A)}" placeholder="Select or type item..." style="width:100%">
+          ${(r.A||'').trim() && !prodMatch ? `<button type="button" class="po-add-btn po-no-print" data-act="po-add-item" data-i="${i}">+ List</button>` : ''}
+        </div>
+      </td>
+      <td class="${sel('B')}" data-po-cell="B${rn}"><input data-po-row="${i}" data-po-col="B" value="${esc(r.B)}" style="width:76px;text-align:right"></td>
+      <td class="${sel('C')}" data-po-cell="C${rn}"><input data-po-row="${i}" data-po-col="C" value="${esc(r.C)}" style="width:58px;text-align:center"></td>
+      <td class="${sel('D')}" data-po-cell="D${rn}"><input data-po-row="${i}" data-po-col="D" value="${esc(r.D)}" style="width:76px;text-align:right"></td>
+      <td class="${sel('E')}" data-po-cell="E${rn}"><input data-po-row="${i}" data-po-col="E" value="${esc(r.E)}" style="width:54px;text-align:right"></td>
+      <td class="${sel('F')}" data-po-cell="F${rn}" style="text-align:right;font-weight:700" title="Formula: ${esc(r.F)}">${money(fVal)}</td>
+      <td class="${sel('G')}" data-po-cell="G${rn}" style="text-align:right" title="Formula: ${esc(r.G)}">${money(gVal)}</td>
+      <td class="${sel('H')}" data-po-cell="H${rn}" style="text-align:right;font-weight:800" title="Formula: ${esc(r.H)}">${money(hVal)}</td>
+      <td class="po-no-print" style="text-align:center">${poDraft.rows.length>1?`<button type="button" class="btn sm danger" data-act="po-del-row" data-i="${i}">✕</button>`:''}</td>
+    </tr>`;
+  }).join('');
+
+  const histHTML = (state.pos||[]).slice().reverse().map(p => `
+    <tr>
+      <td><span class="code">${esc(p.poNo)}</span></td>
+      <td>${esc(p.poDate)}</td>
+      <td><b>${esc(p.vendorName||'—')}</b></td>
+      <td class="ta-r">${(p.rows||[]).length}</td>
+      <td class="ta-r"><b>${money(poEvalFormula(p.grandTotalFormula||'0',0,p.rows||[]))}</b></td>
+      <td><div class="btn-row">
+        <button type="button" class="btn sm" data-act="po-load" data-id="${esc(p.id)}">Open / Edit</button>
+        <button type="button" class="btn sm danger" data-act="po-delete" data-id="${esc(p.id)}">Delete</button>
+      </div></td>
+    </tr>`).join('') || `<tr><td colspan="6" class="muted" style="text-align:center">No saved POs yet</td></tr>`;
+
+  return `
+    <datalist id="poPartyList">${Array.from(new Set([...(state.poVendors||[]).map(v=>v.name), ...state.parties.map(p=>p.name)])).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <datalist id="poItemList">${state.items.map(i=>`<option value="${esc(i.name)}">`).join('')}</datalist>
+
+    <div class="page-head no-print">
+      <div><h2>🧾 Purchase Order (PO) Generator</h2><p class="muted">Excel-style formulas · Every field editable · Dropdown + Add-to-List for Company & Products</p></div>
+      <div class="btn-row">
+        <button type="button" class="btn sm" data-act="po-new">+ New PO</button>
+        <button type="button" class="btn primary sm" data-act="po-save">Save PO</button>
+        <button type="button" class="btn sm" data-act="po-settings">⚙️ PO Settings</button>
+        <button type="button" class="btn sm" data-act="po-print">Print / PDF</button>
+        ${undoBtnHTML()}
+      </div>
+    </div>
+
+    <div class="subtabs no-print">
+      <button type="button" class="subtab ${(state.poSub||'builder')==='builder'?'active':''}" data-po-sub="builder">🧾 PO Builder</button>
+      <button type="button" class="subtab ${state.poSub==='vendors'?'active':''}" data-po-sub="vendors">🏢 Vendors List (${(state.poVendors||[]).length})</button>
+    </div>
+
+    ${state.poSub === 'vendors' ? `
+      <div class="card no-print">
+        <h3>🏢 Saved PO Vendors List</h3>
+        <p class="muted" style="margin-bottom:10px">Jin vendors ke naam se PO banta hai, unki details aur bank account yahan auto-save hoti hain. Kisi bhi vendor par <b>Use in PO</b> click karein.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Vendor / Firm Name</th><th>Contact Person</th><th>Mobile</th><th>Bank &amp; A/c</th><th>IFSC / Branch</th><th>Last PO</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${(state.poVendors||[]).slice().reverse().map(v => `
+                <tr>
+                  <td><b>${esc(v.name)}</b><div class="muted" style="font-size:11px">${esc(v.address||'')}</div></td>
+                  <td>${esc(v.contactName||'—')}</td>
+                  <td class="mono">${esc(v.phone||'—')}</td>
+                  <td>${esc(v.bankName||'—')} <span class="mono">${esc(v.bankAc||'')}</span></td>
+                  <td class="mono">${esc(v.bankIfsc||'—')} ${v.bankBranch?`(${esc(v.bankBranch)})`:''}</td>
+                  <td><span class="code">${esc(v.lastPoNo||'—')}</span></td>
+                  <td><div class="btn-row">
+                    <button type="button" class="btn sm primary" data-act="po-use-vendor" data-id="${esc(v.id)}">Use in PO</button>
+                    <button type="button" class="btn sm" data-act="po-edit-vendor" data-id="${esc(v.id)}">Edit</button>
+                    <button type="button" class="btn sm danger" data-act="po-del-vendor" data-id="${esc(v.id)}">Delete</button>
+                  </div></td>
+                </tr>`).join('') || `<tr><td colspan="7" class="muted" style="text-align:center">No PO vendors saved yet</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ` : `
+      <span class="fx-badge">fx</span>
+      <span class="code" id="poSelCellLabel">${esc(poDraft.selectedCell)}</span>
+      <input id="poFormulaInput" class="mono" style="flex:1;min-width:220px" value="${esc(poGetSelectedFormulaValue())}" placeholder="e.g. =B1*D1 or =SUM(F1:F3) or =F1*E1/100">
+      <button type="button" class="btn sm primary" data-act="po-apply-formula">Apply Formula</button>
+      <span class="muted" style="font-size:11px">Cols: A=Item, B=Qty, C=Unit, D=Rate, E=GST%, F=Basic, G=GST, H=Total</span>
+    </div>
+
+    <div class="po-sheet">
+      <div class="po-hdr">
+        <div>
+          <div class="po-brand-row">
+            ${(poDraft.poLogo || state.poLogo) ? `<img class="po-logo-img" src="${esc(poDraft.poLogo || state.poLogo)}" alt="PO Logo">` : ''}
+            <input data-po-field="brandTop" value="${esc(poDraft.brandTop)}" class="po-brand-title" style="width:100%">
+          </div>
+          <input data-po-field="corrLabel" value="${esc(poDraft.corrLabel)}" style="font-weight:700;font-size:11.5px;width:100%;margin-top:4px">
+          <textarea data-po-field="corrText" rows="5" style="width:100%;font-size:11.5px;line-height:1.35">${esc(poDraft.corrText)}</textarea>
+        </div>
+        <div style="text-align:right">
+          <input data-po-field="title" value="${esc(poDraft.title)}" style="font-size:20px;font-weight:900;text-align:right;width:100%">
+          <div style="margin-top:8px;display:grid;grid-template-columns:90px 1fr;gap:4px;align-items:center;text-align:left">
+            <span style="font-size:11.5px;font-weight:700">PO Number:</span>
+            <input data-po-field="poNo" class="mono" value="${esc(poDraft.poNo)}" style="font-weight:700">
+            <span style="font-size:11.5px;font-weight:700">Date:</span>
+            <input data-po-field="poDate" type="date" value="${esc(poDraft.poDate)}">
+          </div>
+        </div>
+      </div>
+
+      <div class="po-box-grid">
+        <div class="po-box">
+          <h4>
+            <input data-po-field="vendorHeading" value="${esc(poDraft.vendorHeading)}" style="font-weight:800;font-size:11px;width:75%">
+            ${poDraft.vendorName.trim() && !vendorMatch ? `<button type="button" class="po-add-btn po-no-print" data-act="po-add-vendor">+ Add to List</button>` : ''}
+          </h4>
+          <input list="poPartyList" id="poVendorName" data-po-field="vendorName" value="${esc(poDraft.vendorName)}" placeholder="Select or type Company Name..." style="width:100%;font-weight:700;margin-bottom:4px">
+          <textarea data-po-field="vendorAddress" rows="4" placeholder="Company Address, GSTIN, State, Email..." style="width:100%;font-size:11.5px">${esc(poDraft.vendorAddress)}</textarea>
+          <div style="display:grid;grid-template-columns:115px 1fr 70px 1fr;gap:4px;margin-top:4px;align-items:center">
+            <input data-po-field="vendorContactPrefix" value="${esc(poDraft.vendorContactPrefix||'Contact Person:')}" style="font-size:11px;font-weight:700">
+            <input data-po-field="vendorContactName" value="${esc(poDraft.vendorContactName||'')}" placeholder="Name" style="font-size:11.5px">
+            <input data-po-field="vendorPhoneLabel" value="${esc(poDraft.vendorPhoneLabel||'Mobile:')}" style="font-size:11px;font-weight:700">
+            <input data-po-field="vendorPhone" value="${esc(poDraft.vendorPhone)}" placeholder="Mobile No." style="font-size:11.5px">
+          </div>
+        </div>
+        <div class="po-box">
+          <h4><input data-po-field="delivHeading" value="${esc(poDraft.delivHeading)}" style="font-weight:800;font-size:11px;width:100%"></h4>
+          <textarea data-po-field="delivText" rows="6" style="width:100%;font-size:11.5px;line-height:1.4">${esc(poDraft.delivText)}</textarea>
+        </div>
+      </div>
+
+      <div class="po-box" style="margin-bottom:10px">
+        <h4><input data-po-field="bankHeading" value="${esc(poDraft.bankHeading)}" style="font-weight:800;font-size:11px;width:100%"></h4>
+        <div style="display:grid;grid-template-columns:1.2fr 1.2fr 1fr .9fr;gap:6px;align-items:center">
+          <div style="display:flex;gap:4px;align-items:center"><span style="font-size:10.5px;font-weight:700;white-space:nowrap">Bank:</span><input data-po-field="bankName" value="${esc(poDraft.bankName)}" style="width:100%"></div>
+          <div style="display:flex;gap:4px;align-items:center"><span style="font-size:10.5px;font-weight:700;white-space:nowrap">A/c No.:</span><input data-po-field="bankAc" class="mono" value="${esc(poDraft.bankAc)}" style="width:100%"></div>
+          <div style="display:flex;gap:4px;align-items:center"><span style="font-size:10.5px;font-weight:700;white-space:nowrap">IFSC:</span><input data-po-field="bankIfsc" class="mono" value="${esc(poDraft.bankIfsc)}" style="width:100%"></div>
+          <div style="display:flex;gap:4px;align-items:center"><span style="font-size:10.5px;font-weight:700;white-space:nowrap">Branch:</span><input data-po-field="bankBranch" value="${esc(poDraft.bankBranch)}" style="width:100%"></div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="po-tbl">
+          <thead>
+            <tr>
+              <th>S.No.</th>
+              <th>Products <span class="col-ltr">Col A</span></th>
+              <th>Order Qty <span class="col-ltr">Col B</span></th>
+              <th>Qty (KG/L) <span class="col-ltr">Col C</span></th>
+              <th>Unit Price <span class="col-ltr">Col D</span></th>
+              <th>GST % <span class="col-ltr">Col E</span></th>
+              <th>Basic Amount <span class="col-ltr">Col F</span></th>
+              <th>GST Amount <span class="col-ltr">Col G</span></th>
+              <th>Total Amount <span class="col-ltr">Col H</span></th>
+              <th class="po-no-print"></th>
+            </tr>
+          </thead>
+          <tbody>${rowsHTML}</tbody>
+        </table>
+      </div>
+      <div class="btn-row po-no-print" style="margin-top:8px">
+        <button type="button" class="btn sm" data-act="po-add-row">+ Add Product Row</button>
+      </div>
+
+      <table class="po-totals-tbl">
+        <tr>
+          <td><b>Basic Amount</b></td>
+          <td data-po-cell="BASIC_TOTAL" class="ta-r ${poDraft.selectedCell==='BASIC_TOTAL'?'cell-sel':''}"><b>${money(basicTotal)}</b></td>
+        </tr>
+        <tr>
+          <td>GST as per applicable on products</td>
+          <td data-po-cell="GST_TOTAL" class="ta-r ${poDraft.selectedCell==='GST_TOTAL'?'cell-sel':''}">${money(gstTotal)}</td>
+        </tr>
+        <tr>
+          <td>Advance Payment</td>
+          <td data-po-cell="ADV" class="ta-r ${poDraft.selectedCell==='ADV'?'cell-sel':''}"><input data-po-field="advanceFormula" value="${esc(poDraft.advanceFormula)}" style="width:100px;text-align:right"></td>
+        </tr>
+        <tr style="background:#f1f5f9">
+          <td><b>Grand Total (INR)</b></td>
+          <td data-po-cell="GRAND_TOTAL" class="ta-r ${poDraft.selectedCell==='GRAND_TOTAL'?'cell-sel':''}"><b>${money(grandTotal)}</b></td>
+        </tr>
+      </table>
+
+      <div class="po-terms">
+        <input data-po-field="termsHeading" value="${esc(poDraft.termsHeading)}" style="font-weight:800;font-size:12px;width:100%;margin-bottom:6px">
+        ${poDraft.terms.map((t, i) => `
+          <div style="display:grid;grid-template-columns:160px 1fr auto;gap:6px;margin-bottom:4px;align-items:center">
+            <input data-po-term="${i}" data-f="label" value="${esc(t.label)}" style="font-weight:700">
+            <input data-po-term="${i}" data-f="text" value="${esc(t.text)}">
+            <button type="button" class="btn sm danger po-no-print" data-act="po-del-term" data-i="${i}">✕</button>
+          </div>`).join('')}
+        <button type="button" class="btn sm po-no-print" data-act="po-add-term" style="margin-top:4px">+ Add Term</button>
+      </div>
+      <div class="btn-row po-no-print" style="margin-top:12px;justify-content:flex-end">
+        <button type="button" class="btn sm" data-act="po-settings">⚙️ PO Settings</button>
+        <button type="button" class="btn sm" data-act="po-print">Print / PDF</button>
+        <button type="button" class="btn primary" data-act="po-save">Save PO</button>
+      </div>
+    </div>
+
+    <div class="card no-print" style="margin-top:16px">
+      <h3>Saved Purchase Orders (${(state.pos||[]).length})</h3>
+      <div class="table-wrap">
+        <table><thead><tr><th>PO No.</th><th>Date</th><th>Vendor / Company</th><th class="ta-r">Items</th><th class="ta-r">Grand Total</th><th>Actions</th></tr></thead><tbody>${histHTML}</tbody></table>
+      </div>
+    </div>
+    `}
+    `;
+}
+
 function appHTML(){
-  let body = state.view==='production'?productionHTML():state.view==='grn'?grnHTML():state.view==='lists'?listsHTML():state.view==='stock'?stockHTML():state.view==='dispatch'?dispatchHTML():state.view==='reports'?reportsHTML():state.view==='settings'?settingsHTML():state.view.startsWith('item:')?itemDetailHTML(state.view.slice(5)):homeHTML();
-  const tabOrder = ['home','production','grn','dispatch','lists','stock','reports','settings'];
+  let body = state.view==='po'?poHTML():state.view==='production'?productionHTML():state.view==='grn'?grnHTML():state.view==='lists'?listsHTML():state.view==='stock'?stockHTML():state.view==='dispatch'?dispatchHTML():state.view==='reports'?reportsHTML():state.view==='settings'?settingsHTML():state.view.startsWith('item:')?itemDetailHTML(state.view.slice(5)):homeHTML();
+  const tabOrder = ['home','po','production','grn','dispatch','lists','stock','reports','settings'];
   const navTabs = tabOrder.filter(k => k==='settings' || state.tabConfig[k]?.visible !== false).map(k => {
     const c = state.tabConfig[k] || DEFAULT_TAB_CONFIG[k];
     return `<button class="tab ${state.view===k?'active':''}" data-nav="${k}">${esc(c.icon)} ${esc(c.label)}</button>`;
@@ -1245,6 +1686,163 @@ function buildReportTable(){
 
 function handleAction(act, el){
   if(act==='undo') return undoLast();
+
+  
+  if(act==='po-settings'){
+    openModal(`<h3>⚙️ PO Settings</h3>
+      <div class="field">
+        <label>Permanent PO Logo (Har PO me aayega)</label>
+        <input id="poLogoFile" type="file" accept="image/*">
+        ${state.poLogo ? `<div style="margin-top:8px"><img src="${esc(state.poLogo)}" style="height:48px;object-fit:contain;border:1px solid var(--line);padding:4px;border-radius:6px"></div>` : ''}
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" data-act="po-save-logo">Save Logo</button>
+        <button class="btn danger" data-act="po-clear-logo">Remove Logo</button>
+        <button class="btn" data-act="close-modal">Close</button>
+      </div>`);
+    return;
+  }
+  if(act==='po-save-logo'){
+    const f = $('poLogoFile')?.files?.[0];
+    if(!f){ toast('Logo image select karein'); return; }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      pushUndo('Update PO Logo');
+      state.poLogo = ev.target.result;
+      poDraft.poLogo = ev.target.result;
+      save(); closeModal(); toast('PO Logo saved ✅'); render();
+    };
+    reader.readAsDataURL(f);
+    return;
+  }
+  if(act==='po-clear-logo'){
+    pushUndo('Clear PO Logo');
+    state.poLogo = '';
+    poDraft.poLogo = '';
+    save(); closeModal(); toast('PO Logo removed'); render();
+    return;
+  }
+
+  if(act==='po-new'){ poDraft = defaultPoDraft(); poDraft.poNo = 'HM/PO/26-27/' + String((state.pos||[]).length + 1).padStart(3,'0'); render(); return; }
+  if(act==='po-print'){ window.print(); return; }
+  if(act==='po-add-row'){
+    const rn = poDraft.rows.length + 1;
+    poDraft.rows.push({ A:'', B:'0', C:'KG', D:'0', E:'18', F:`=B${rn}*D${rn}`, G:`=F${rn}*E${rn}/100`, H:`=F${rn}+G${rn}` });
+    poSyncTotalFormulas(); render(); return;
+  }
+  if(act==='po-del-row'){
+    if(poDraft.rows.length > 1) poDraft.rows.splice(Number(el.dataset.i), 1);
+    poSyncTotalFormulas(); render(); return;
+  }
+  if(act==='po-add-term'){ poDraft.terms.push({ label:`${poDraft.terms.length+1}. Term:`, text:'' }); render(); return; }
+  if(act==='po-del-term'){ poDraft.terms.splice(Number(el.dataset.i), 1); render(); return; }
+  if(act==='po-apply-formula'){
+    const fx = val('poFormulaInput');
+    poSetSelectedFormulaValue(fx);
+    render(); return;
+  }
+  if(act==='po-add-vendor'){
+    const name = (poDraft.vendorName||'').trim();
+    if(!name){ toast('Company name daalein'); return; }
+    pushUndo('Add vendor ' + name);
+    findOrCreateParty({ name, address: poDraft.vendorAddress||'', phone: poDraft.vendorPhone||'' });
+    save(); toast('Company added to Party List ✅'); render(); return;
+  }
+  if(act==='po-add-item'){
+    const idx = Number(el.dataset.i);
+    const r = poDraft.rows[idx];
+    const name = (r?.A||'').trim();
+    if(!name){ toast('Product name daalein'); return; }
+    pushUndo('Add item ' + name);
+    findOrCreateItem({ name, subcat:'RM', unit: (r.C||'Kg') });
+    save(); toast('Item added to List ✅'); render(); return;
+  }
+  if(act==='po-save'){
+    pushUndo('Save PO ' + poDraft.poNo);
+    if(!state.pos) state.pos = [];
+    upsertPoVendorFromDraft(poDraft);
+    const copy = JSON.parse(JSON.stringify(poDraft));
+    if(!copy.id){ copy.id = uid(); poDraft.id = copy.id; state.pos.push(copy); }
+    else {
+      const idx = state.pos.findIndex(x=>x.id===copy.id);
+      if(idx >= 0) state.pos[idx] = copy; else state.pos.push(copy);
+    }
+    save(); toast('PO & Vendor details saved ✅'); render(); return;
+  }
+  if(act==='po-use-vendor'){
+    const v = (state.poVendors||[]).find(x=>x.id===el.dataset.id);
+    if(!v) return;
+    poDraft.vendorName = v.name || '';
+    poDraft.vendorAddress = v.address || '';
+    poDraft.vendorContactPrefix = v.contactPrefix || 'Contact Person:';
+    poDraft.vendorContactName = v.contactName || '';
+    poDraft.vendorPhoneLabel = v.phoneLabel || 'Mobile:';
+    poDraft.vendorPhone = v.phone || '';
+    poDraft.bankName = v.bankName || '';
+    poDraft.bankAc = v.bankAc || '';
+    poDraft.bankIfsc = v.bankIfsc || '';
+    poDraft.bankBranch = v.bankBranch || '';
+    state.poSub = 'builder';
+    toast('Vendor details loaded ✅'); render(); return;
+  }
+  if(act==='po-edit-vendor'){
+    const v = (state.poVendors||[]).find(x=>x.id===el.dataset.id);
+    if(!v) return;
+    openModal(`<h3>Edit PO Vendor</h3>
+      <div class="grid2">
+        <div class="field"><label>Vendor / Firm Name</label><input id="pvName" value="${esc(v.name)}"></div>
+        <div class="field"><label>Contact Person</label><input id="pvContact" value="${esc(v.contactName||'')}"></div>
+      </div>
+      <div class="field"><label>Mobile</label><input id="pvPhone" value="${esc(v.phone||'')}"></div>
+      <div class="field"><label>Address</label><textarea id="pvAddr" rows="3">${esc(v.address||'')}</textarea></div>
+      <div class="grid2">
+        <div class="field"><label>Bank Name</label><input id="pvBank" value="${esc(v.bankName||'')}"></div>
+        <div class="field"><label>A/c No.</label><input id="pvAc" class="mono" value="${esc(v.bankAc||'')}"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>IFSC</label><input id="pvIfsc" class="mono" value="${esc(v.bankIfsc||'')}"></div>
+        <div class="field"><label>Branch</label><input id="pvBranch" value="${esc(v.bankBranch||'')}"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" data-act="po-save-vendor-edit" data-id="${esc(v.id)}">Save Vendor</button>
+        <button class="btn" data-act="close-modal">Cancel</button>
+      </div>`);
+    return;
+  }
+  if(act==='po-save-vendor-edit'){
+    const v = (state.poVendors||[]).find(x=>x.id===el.dataset.id);
+    if(!v) return;
+    pushUndo('Edit PO Vendor');
+    v.name = val('pvName') || v.name;
+    v.contactName = val('pvContact');
+    v.phone = val('pvPhone');
+    v.address = val('pvAddr');
+    v.bankName = val('pvBank');
+    v.bankAc = val('pvAc');
+    v.bankIfsc = val('pvIfsc');
+    v.bankBranch = val('pvBranch');
+    v.updatedAt = Date.now();
+    save(); closeModal(); toast('Vendor updated ✅'); render(); return;
+  }
+  if(act==='po-del-vendor'){
+    if(!confirm('Vendor delete karein?')) return;
+    pushUndo('Delete PO Vendor');
+    state.poVendors = (state.poVendors||[]).filter(x=>x.id!==el.dataset.id);
+    save(); toast('Vendor deleted'); render(); return;
+  }
+  if(act==='po-load'){
+    const p = (state.pos||[]).find(x=>x.id===el.dataset.id);
+    if(!p) return;
+    poDraft = JSON.parse(JSON.stringify(p));
+    render(); return;
+  }
+  if(act==='po-delete'){
+    if(!confirm('PO delete karein?')) return;
+    pushUndo('Delete PO');
+    state.pos = (state.pos||[]).filter(x=>x.id!==el.dataset.id);
+    save(); toast('PO deleted'); render(); return;
+  }
+
 
   if(act==='zoom-inc') return setZoom(el.dataset.vk, getZoom(el.dataset.vk)+0.1);
   if(act==='zoom-dec') return setZoom(el.dataset.vk, getZoom(el.dataset.vk)-0.1);
@@ -1616,15 +2214,58 @@ function handleAction(act, el){
 }
 
 document.addEventListener('click', e=>{
+  const poCell=e.target.closest('[data-po-cell]'); if(poCell && !e.target.closest('button')){ poDraft.selectedCell=poCell.dataset.poCell; const lbl=$('poSelCellLabel'), inp=$('poFormulaInput'); if(lbl) lbl.textContent=poDraft.selectedCell; if(inp) inp.value=poGetSelectedFormulaValue(); document.querySelectorAll('.cell-sel').forEach(x=>x.classList.remove('cell-sel')); poCell.classList.add('cell-sel'); }
   const actEl=e.target.closest('[data-act]'); if(actEl){ handleAction(actEl.dataset.act, actEl); return; }
   const subEl=e.target.closest('[data-sub]'); if(subEl){ state.stockSub=subEl.dataset.sub; render(); return; }
   const listEl=e.target.closest('[data-list-tab]'); if(listEl){ state.listsTab=listEl.dataset.listTab; render(); return; }
   const pSubEl=e.target.closest('[data-prod-sub]'); if(pSubEl){ state.prodSub=pSubEl.dataset.prodSub; render(); return; }
+  const poSubEl=e.target.closest('[data-po-sub]'); if(poSubEl){ state.poSub=poSubEl.dataset.poSub; render(); return; }
   const pickEl=e.target.closest('[data-pick-item]'); if(pickEl){ const id=pickEl.dataset.pickItem, ctx=pickEl.dataset.ctx; state.selectedReportItemId=id; const box=$('searchRes_'+ctx); if(box)box.style.display='none'; if(ctx==='stock')render(); else { state.view='item:'+id; render(); } return; }
   const navEl=e.target.closest('[data-nav]'); if(navEl){ const v=navEl.dataset.nav; if(v.startsWith('stock:')){state.view='stock';state.stockSub=v.slice(6);}else state.view=v; render(); }
 });
 
 document.addEventListener('input', e=>{
+
+  
+  const poFld = e.target.closest('[data-po-field]');
+  if(poFld){
+    const k = poFld.dataset.poField;
+    poDraft[k] = e.target.value;
+    if(k === 'vendorName'){
+      const q = e.target.value.trim().toLowerCase();
+      const pv = (state.poVendors||[]).find(v => v.name.toLowerCase() === q);
+      if(pv){
+        poDraft.vendorAddress = pv.address || '';
+        poDraft.vendorContactPrefix = pv.contactPrefix || 'Contact Person:';
+        poDraft.vendorContactName = pv.contactName || '';
+        poDraft.vendorPhoneLabel = pv.phoneLabel || 'Mobile:';
+        poDraft.vendorPhone = pv.phone || '';
+        poDraft.bankName = pv.bankName || '';
+        poDraft.bankAc = pv.bankAc || '';
+        poDraft.bankIfsc = pv.bankIfsc || '';
+        poDraft.bankBranch = pv.bankBranch || '';
+      } else {
+        const m = state.parties.find(p => p.name.toLowerCase() === q);
+        if(m){
+          poDraft.vendorAddress = [m.address||'', m.gst ? ('GSTIN/UIN: ' + m.gst) : ''].filter(Boolean).join('\n');
+          poDraft.vendorPhone = m.phone || '';
+        }
+      }
+    }
+  }
+  const poRow = e.target.closest('[data-po-row]');
+  if(poRow){
+    const ri = Number(poRow.dataset.poRow);
+    const col = poRow.dataset.poCol;
+    poDraft.rows[ri][col] = e.target.value;
+    if(poDraft.selectedCell === (col + (ri+1)) && $('poFormulaInput')){
+      $('poFormulaInput').value = e.target.value;
+    }
+  }
+  const poTerm = e.target.closest('[data-po-term]');
+  if(poTerm){
+    poDraft.terms[Number(poTerm.dataset.poTerm)][poTerm.dataset.f] = e.target.value;
+  }
 
   const sr = e.target.closest('[data-item-search]');
   if(sr){
@@ -1690,7 +2331,7 @@ document.addEventListener('change', e=>{
     render(); return;
   }
   if(e.target.id==='importJson' && e.target.files?.[0]){ const r=new FileReader(); r.onload=ev=>{ pushUndo('Import'); mergePayload(JSON.parse(ev.target.result),true); applyDesign(); save(); render(); }; r.readAsText(e.target.files[0]); }
-  if(e.target.closest('[data-grn-row]')||e.target.closest('[data-bom-row]')||e.target.closest('[data-prod-extra]')||e.target.closest('[data-disp-row]')) render();
+  if(e.target.closest('[data-po-row]')||e.target.closest('[data-po-field]')||e.target.closest('[data-grn-row]')||e.target.closest('[data-bom-row]')||e.target.closest('[data-prod-extra]')||e.target.closest('[data-disp-row]')) render();
   if(['repType','repSub','repItem','repPages'].includes(e.target.id)) buildReportTable();
 });
 
